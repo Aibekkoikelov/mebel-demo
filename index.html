@@ -2779,7 +2779,9 @@ function shade(hex, a) {
   return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`;
 }
 /* ---- 3D-вид (загружается отдельно; если WebGL нет — остаётся чертёж) ---- */
-let viewMode = (() => { try { return localStorage.getItem('mk.view') || '3d'; } catch { return '3d'; } })();
+// Вид «Фото» (шкаф на фото места установки) готов, но пока скрыт — вернуть: PHOTO_VIEW = true
+const PHOTO_VIEW = false;
+let viewMode = (() => { try { const v = localStorage.getItem('mk.view') || '3d'; return v === 'photo' && !PHOTO_VIEW ? '3d' : v; } catch { return '3d'; } })();
 let v3 = null, v3state = 'idle'; // idle | loading | ready | failed
 function pickSection(i) {
   sel = i; step = 2; adv = true;
@@ -2963,6 +2965,7 @@ const setView = m => { viewMode = m; try { localStorage.setItem('mk.view', viewM
 $('#v3dBtn').onclick = () => setView('3d');
 $('#v2dBtn').onclick = () => setView('2d');
 $('#vPhBtn').onclick = () => setView('photo');
+$('#vPhBtn').hidden = !PHOTO_VIEW;
 $('#doorsBtn').onclick = () => { showDoors = !showDoors; syncHead(); draw(); };
 $('#thingsBtn').onclick = () => { showThings = !showThings; try { localStorage.setItem('mk.things', showThings ? '1' : '0'); } catch {} syncHead(); draw(); };
 $('#unitBtn').onclick = () => { unit = unit === 'cm' ? 'mm' : 'cm'; try { localStorage.setItem('mk.unit', unit); } catch {} renderStep(); update(); if (view === 'orders') renderOrders(); };

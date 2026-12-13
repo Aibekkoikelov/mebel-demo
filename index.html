@@ -340,6 +340,81 @@ a.wbig{display:flex;justify-content:center;align-items:center;text-decoration:no
 .ptable tr.grp td{background:var(--pan);font-weight:700;padding-top:10px}
 @media print{.prep .ptable tr.grp td{background:none;color:#000;border-bottom:1.5px solid #000}}
 #ordBar{grid-column:1/-1}
+
+/* ===== эргономика: шаги конструктора одной строкой ===== */
+.steps.adv{display:block;overflow:visible;padding:0}
+.steps.adv #goSimple{margin:0 0 6px}
+.sgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--pan);border-radius:14px;padding:4px}
+.sgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;border:0;border-radius:11px;background:none;color:var(--mut);font-size:12.5px;font-weight:600;line-height:1.1}
+.sgrid button.done{color:var(--ink)}
+.sgrid button[aria-current=step]{background:var(--acc);color:var(--accink)}
+.sgrid button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ===== панель вида над эскизом: одна строка ===== */
+.figbar{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.vseg{display:inline-flex;background:var(--pan);border-radius:12px;padding:3px}
+.vseg[hidden]{display:none}
+.vseg button{border:0;background:none;border-radius:9px;padding:6px 12px;min-height:38px;font-weight:600;color:var(--mut)}
+.vseg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+.ficon{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--mut);border-radius:12px;padding:6px 10px;min-height:44px;min-width:44px;justify-content:center;font-weight:600;font-size:14px}
+.ficon[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.ficon[hidden]{display:none}
+@media(max-width:600px){.skhead{align-items:flex-start}.figbar{width:100%}.ficon span{display:none}.ficon{padding:6px}}
+/* ===== заказы ===== */
+.ghead h2{margin:0}
+.onew{background:var(--pan);border-radius:16px;padding:14px;margin-top:12px}
+.onew h3{margin:0}
+.onew details summary{cursor:pointer;color:var(--acc);font-weight:600;padding:6px 0;min-height:32px}
+.onew details .form{grid-template-columns:minmax(0,1fr);margin:6px 0 0}
+.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:46px;font-size:16px;background:var(--bg);color:var(--ink);margin:12px 0 10px}
+.search[hidden]{display:none}
+#cliStages{margin-top:10px}
+.ocard{border:1px solid var(--line);border-radius:16px;padding:4px 4px 10px;display:grid;gap:6px}
+.ocard.cur{border-color:var(--acc)}
+.ocard .row{padding:0 10px}
+.ohit{display:grid;gap:3px;text-align:left;border:0;background:none;padding:10px 10px 2px;border-radius:12px;color:inherit;font:inherit;width:100%}
+.otop{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.otop b{font-size:17px}
+.osub{color:var(--mut);font-size:14px}
+.osub [data-ototal]{color:var(--ink);font-weight:600}
+.btn.sm{min-height:40px;padding:8px 14px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.tag.st-measure{background:color-mix(in srgb,#3b82f6 18%,var(--bg));color:light-dark(#1d4ed8,#93c5fd)}
+.tag.st-agreed{background:color-mix(in srgb,var(--acc) 18%,var(--bg));color:var(--acc)}
+.tag.st-prod{background:color-mix(in srgb,#a855f7 18%,var(--bg));color:light-dark(#7e22ce,#d8b4fe)}
+.tag.st-done{background:color-mix(in srgb,var(--ok) 18%,var(--bg));color:var(--ok)}
+/* экран заказа */
+.back{display:inline-flex;align-items:center;min-height:40px;color:var(--acc);font-weight:600;text-decoration:none}
+.ohead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.ohead h2{margin:0 0 2px}
+.ohead .lead{margin:0}
+.onote{margin:6px 0 0;font-size:14px;background:var(--pan);border-radius:10px;padding:6px 10px}
+.stages{margin-bottom:6px}
+.icards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.icard{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;border:1px solid var(--line);border-radius:16px;padding:10px}
+.ipic{border:0;background:var(--pan);border-radius:12px;padding:6px;display:flex;align-items:center;justify-content:center}
+.ipic svg{width:100%;height:auto;max-height:120px}
+.itext{display:grid;gap:2px;align-content:start}
+.itext b{font-size:16px}
+.itext small{color:var(--mut);font-size:13px}
+.itext .row{margin-top:6px;gap:12px}
+.imore{display:flex;gap:14px;flex-wrap:wrap}
+.imore[hidden]{display:none}
+.linkbtn.danger{color:light-dark(#b42318,#ff8a80)}
+.iadd{display:grid;gap:8px;align-content:center;border:1px dashed var(--line);border-radius:16px;padding:12px}
+.ototal{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:var(--pan);border-radius:16px;padding:14px 16px;margin:16px 0 4px}
+.ototal b{font-size:26px;margin-left:auto}
+.ototal small{color:var(--mut)}
+.ototal small:last-child{flex-basis:100%;text-align:right}
+.odocs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ordNote{background:var(--pan);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#ordNote[hidden]{display:none}
+@media(max-width:600px){.odocs{grid-template-columns:minmax(0,1fr)}}
+/* полоска заказа */
+.oback{border:0;background:none;color:var(--acc);font-weight:700;font-size:16px;padding:6px 0;min-height:40px}
+.obar .oclose{margin-left:auto;font-size:14px;color:var(--mut)}
+/* «Ещё» */
+.mlist{display:grid;gap:8px;margin-top:12px}
+.mlist a,.mlist button{display:grid;gap:2px;text-align:left;text-decoration:none;color:var(--ink);background:var(--pan);border:0;border-radius:14px;padding:14px 16px;font:inherit;min-height:60px}
+.mlist small{color:var(--mut);font-size:14px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -370,27 +445,47 @@ a.wbig{display:flex;justify-content:center;align-items:center;text-decoration:no
   <div id="viewBanner"></div>
   <div class="skhead">
     <div><h1 id="skTitle">Распашной шкаф</h1><p id="skSub"></p></div>
-    <div class="row"><button class="ghost" id="saveProj" hidden>Сохранить проект</button><button class="ghost" id="modeBtn" hidden>Чертёж</button><button class="ghost" id="unitBtn" title="Единицы размеров">см</button><button class="ghost" id="thingsBtn" aria-pressed="true" hidden>Убрать вещи</button><button class="ghost" id="doorsBtn" aria-pressed="false">Показать двери</button></div>
+    <div class="figbar" role="toolbar" aria-label="Вид шкафа">
+      <div class="vseg" id="vseg"><button id="v3dBtn" aria-pressed="true">3D</button><button id="v2dBtn" aria-pressed="false">Чертёж</button></div>
+      <button class="ficon" id="doorsBtn" aria-pressed="false" title="Показать или убрать двери"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M15 11v2"/></svg><span>Двери</span></button>
+      <button class="ficon" id="thingsBtn" aria-pressed="true" hidden title="Показать или убрать вещи"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7a2 2 0 1 1 2-2M12 7v2l9 6v2H3v-2l9-6"/></svg><span>Вещи</span></button>
+      <button class="ficon" id="unitBtn" title="Размеры в сантиметрах или миллиметрах"><b id="unitTxt">мм</b></button>
+    </div>
   </div>
   <div class="fig" id="fig"><div class="fig3d" id="fig3d" hidden></div><svg id="sk" role="img" aria-label="Эскиз шкафа с размерами"></svg></div>
   <p class="skhint" id="skHint">Нажмите на отделение на рисунке, чтобы выбрать, что в нём будет.</p>
 </section>
 
 <section class="view ord" id="v-clients" aria-label="Заказы клиентов">
-  <h2>Заказы клиентов</h2>
-  <p class="lead">Клиент позвонил — запишите его и соберите мебель: готовые решения из «Проектов» или с нуля. В одном заказе может быть несколько изделий разных цветов, отчёты и карты кроя считаются по всему заказу.</p>
-  <form class="form" id="newOrd">
+  <div class="ghead"><h2>Заказы</h2><button class="btn" id="newOrdBtn">+ Новый заказ</button></div>
+  <form class="form onew" id="newOrd" hidden>
+    <h3 class="w" id="newOrdTitle">Новый заказ</h3>
     <label>Имя клиента<input name="client" id="noClient" required autocomplete="off"></label>
-    <label>Телефон<input name="phone" inputmode="tel" placeholder="+996" autocomplete="off"></label>
-    <label class="w">Адрес<input name="address" autocomplete="off"></label>
-    <label class="w">Примечание<textarea name="note" rows="2" placeholder="Например: 5 этаж без лифта, замер в субботу"></textarea></label>
-    <button class="btn w">Создать заказ и добавить мебель</button>
+    <label>Телефон<input name="phone" type="tel" inputmode="tel" placeholder="+996 700 123 456" autocomplete="off"></label>
+    <details class="w"><summary>Адрес и примечание</summary>
+      <div class="form"><label class="w">Адрес<input name="address" autocomplete="off"></label>
+      <label class="w">Примечание<textarea name="note" rows="2" placeholder="Например: 5 этаж без лифта, замер в субботу"></textarea></label></div></details>
+    <div class="row w"><button class="btn">Создать</button><button type="button" class="btn sec" id="newOrdCancel">Отмена</button></div>
   </form>
+  <input class="search" id="cliQ" type="search" placeholder="Поиск по имени или телефону" aria-label="Поиск заказа">
+  <div class="chips" id="cliStages"></div>
   <div id="cliList" class="olist"></div>
 </section>
 
+<section class="view ord" id="v-order" aria-label="Заказ клиента"><div id="ordView"></div></section>
+
+<section class="view more" id="v-more" aria-label="Ещё">
+  <h2>Ещё</h2>
+  <nav class="mlist">
+    <a href="#gallery"><b>Проекты и библиотека</b><small>Готовые решения и ваши сохранённые проекты</small></a>
+    <a href="#orders"><b>Заявки с сайта</b><small>Заказчики размещают шкафы, вы предлагаете цену</small></a>
+    <a href="#prices"><b>Прайс и настройки</b><small>Цены, наценка, конструктив, раскрой</small></a>
+    <button id="mMode"><b>Сменить режим</b><small>Сейчас: компания</small></button>
+  </nav>
+</section>
+
 <section class="view gal" id="v-gallery" aria-label="Проекты">
-  <div class="ghead"><div><h2>Проекты</h2><p class="lead">Начните с готового решения и подгоните под размеры клиента или спроектируйте с нуля.</p></div><button class="btn" id="newProj">+ Новый проект с нуля</button></div>
+  <div class="ghead"><div><h2 id="galTitle">Проекты</h2><p class="lead" id="galLead"></p></div><button class="btn" id="newProj">+ Новый проект с нуля</button></div>
   <div id="galMine"></div>
   <h3 class="gh">Библиотека готовых решений</h3>
   <div class="chips" id="galCats"></div>
@@ -2419,7 +2514,9 @@ $('#sk').addEventListener('click', e => {
   const h = e.target.closest('[data-sec]'); if (!h) return;
   pickSection(+h.dataset.sec);
 });
-$('#modeBtn').onclick = () => { viewMode = viewMode === '3d' ? '2d' : '3d'; try { localStorage.setItem('mk.view', viewMode); } catch {} syncHead(); draw(); };
+const setView = m => { viewMode = m; try { localStorage.setItem('mk.view', viewMode); } catch {} syncHead(); draw(); };
+$('#v3dBtn').onclick = () => setView('3d');
+$('#v2dBtn').onclick = () => setView('2d');
 $('#doorsBtn').onclick = () => { showDoors = !showDoors; syncHead(); draw(); };
 $('#thingsBtn').onclick = () => { showThings = !showThings; try { localStorage.setItem('mk.things', showThings ? '1' : '0'); } catch {} syncHead(); draw(); };
 $('#unitBtn').onclick = () => { unit = unit === 'cm' ? 'mm' : 'cm'; try { localStorage.setItem('mk.unit', unit); } catch {} renderStep(); update(); if (view === 'orders') renderOrders(); };
@@ -2506,6 +2603,7 @@ function contentsText() {
 }
 function renderSimple() {
   const total = 3;
+  $('#steps').className = 'steps';
   $('#steps').innerHTML = sstep < total
     ? `<div class="sprog"><span>Вопрос ${sstep + 1} из ${total}</span><i><b style="width:${(sstep + 1) / total * 100}%"></b></i></div>`
     : '';
@@ -2545,7 +2643,15 @@ function renderSimple() {
 }
 
 /* ================= подробный режим (вручную) ================= */
-const STEPS = ['Тип', 'Размеры', 'Внутри', 'Цвет', 'Петли и ручки', 'Готово'];
+const STEPS = ['Тип', 'Размер', 'Внутри', 'Цвет', 'Петли', 'Итог'];
+const STEP_ICONS = [
+  '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18"/>',
+  '<path d="M3 8h18M3 8l3-3M3 8l3 3M21 8l-3-3M21 8l-3 3M8 21V13M16 21v-8"/>',
+  '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16M9 12h6"/>',
+  '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>',
+  '<rect x="6" y="3" width="12" height="18" rx="1"/><path d="M14 10v4"/>',
+  '<path d="M5 12l4 4 10-10"/>',
+];
 const warnHtml = () => warnings(S).map(x => `<div class="warn">${x}</div>`).join('');
 function dimRow(k, t, hint) {
   const [a, b] = LIMITS[k];
@@ -2565,7 +2671,8 @@ function setDim(k, v, fromRange) {
 function renderStep() { if (adv) renderAdv(); else renderSimple(); }
 function renderAdv() {
   $('#v-project .bar .pr').style.visibility = '';
-  $('#steps').innerHTML = `<button class="linkbtn" id="goSimple">← Простой режим</button>` + STEPS.map((t, i) => `<button data-st="${i}" class="${i < step ? 'done' : ''}" ${i === step ? 'aria-current="step"' : ''}>${i + 1}. ${t}</button>`).join('');
+  $('#steps').className = 'steps adv';
+  $('#steps').innerHTML = (isCo() ? '' : `<button class="linkbtn" id="goSimple">← Простой режим</button>`) + `<div class="sgrid">${STEPS.map((t, i) => `<button data-st="${i}" class="${i < step ? 'done' : ''}" ${i === step ? 'aria-current="step"' : ''}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${STEP_ICONS[i]}</svg><span>${t}</span></button>`).join('')}</div>`;
   let h = '';
   if (step === 0) {
     h = `<h2>Какой шкаф нужен?</h2><p class="lead">Выберите тип дверей. Всё остальное можно поменять потом.</p>
@@ -2612,7 +2719,9 @@ function renderAdv() {
       ${isCo() ? `<li><span>Деталей</span><span>${r.parts.reduce((a, p) => a + p.qty, 0)} шт., листов: ${r.sheets.reduce((a, x) => a + x.n, 0)}</span></li>` : ''}
       <li><span>${isCo() ? 'Цена для клиента' : 'Примерная цена с работой'}</span><span>${money(r.total)}</span></li>
     </ul>
-    ${isCo()
+    ${isCo() && ordNow()
+      ? `<div class="row"><a class="btn lnk" href="#order">Готово — вернуться в заказ</a><a class="btn sec lnk" href="#reports">Отчёты</a><button class="btn sec" id="saveProj2">В мои проекты</button></div>`
+      : isCo()
       ? `<div class="row"><a class="btn lnk" href="#reports">Отчёты: деталировка, карты кроя</a><button class="btn sec" id="saveProj2">Сохранить проект</button><a class="btn sec lnk" href="#gallery">К проектам</a></div>`
       : `<div class="row"><a class="btn lnk" href="#orders">Отправить мастерам</a><a class="btn sec lnk" href="#calc">Посмотреть цену</a><button class="btn sec" id="resetProj">Начать заново</button></div>`}`;
   }
@@ -2673,14 +2782,12 @@ function syncHead() {
   const g = geom(S);
   $('#skTitle').textContent = S.type === 'coupe' ? 'Шкаф-купе' : 'Распашной шкаф';
   $('#skSub').textContent = `${du(S.W)} × ${du(S.H)} × ${du(S.D)} ${U()} · отделений: ${g.n}`;
-  $('#unitBtn').textContent = unit === 'cm' ? 'Размеры в см' : 'Размеры в мм';
+  $('#unitTxt').textContent = unit === 'cm' ? 'см' : 'мм';
   const is3d = viewMode === '3d' && v3state !== 'failed';
-  $('#modeBtn').hidden = v3state === 'failed';
-  $('#modeBtn').textContent = is3d ? 'Чертёж с размерами' : '3D-вид';
-  $('#doorsBtn').textContent = is3d ? (showDoors ? 'Открыть двери' : 'Закрыть двери') : (showDoors ? 'Без дверей' : 'Показать двери');
+  $('#vseg').hidden = v3state === 'failed';
+  $('#v3dBtn').setAttribute('aria-pressed', is3d); $('#v2dBtn').setAttribute('aria-pressed', !is3d);
   $('#doorsBtn').setAttribute('aria-pressed', showDoors);
   $('#thingsBtn').hidden = !is3d;
-  $('#thingsBtn').textContent = showThings ? 'Убрать вещи' : 'Показать вещи';
   $('#thingsBtn').setAttribute('aria-pressed', showThings);
   $('#skHint').style.display = showDoors || !adv ? 'none' : '';
   $('#skHint').textContent = is3d ? 'Крутите шкаф пальцем. Нажмите на отделение, чтобы выбрать, что в нём будет.' : 'Нажмите на отделение на рисунке, чтобы выбрать, что в нём будет.';
@@ -3132,7 +3239,7 @@ async function shareFiles(btn, key, make, title) {
 // меню «Поделиться» недоступно — файл скачан; подсказываем, как отправить его в WhatsApp
 const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 function showPdfNote(files, why) {
-  const n = $(view === 'reports' && repSel === 'prod' ? '#prodNote' : '#pdfNote'), names = files.map(f => '«' + esc(f.name) + '»').join(', ');
+  const n = $(view === 'order' ? '#ordNote' : view === 'reports' && repSel === 'prod' ? '#prodNote' : '#pdfNote'), names = files.map(f => '«' + esc(f.name) + '»').join(', ');
   n.hidden = false;
   n.innerHTML = (why ? `<b>Сразу в WhatsApp отправить не получилось: ${esc(why)}.</b> ` : '') + (isPhone()
     ? `Файл сохранён в «Загрузки»: ${names}. Откройте чат в WhatsApp → скрепка → «Документ» → выберите этот файл.`
@@ -3411,15 +3518,18 @@ const ICONS = {
   reports: '<path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7M9 8h3"/>',
   orders: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>',
   prices: '<path d="M3 12V4h8l10 10-8 8L3 12Z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+  more: '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>',
 };
 const TABS = {
   client: [['project', 'Мой шкаф'], ['calc', 'Цена'], ['orders', 'Мастера']],
-  company: [['clients', 'Заказы'], ['gallery', 'Проекты'], ['project', 'Конструктор'], ['reports', 'Отчёты'], ['orders', 'Заявки'], ['prices', 'Прайс']],
+  company: [['clients', 'Заказы'], ['project', 'Конструктор'], ['reports', 'Отчёты'], ['more', 'Ещё']],
 };
-const VIEWS = ['clients', 'gallery', 'project', 'calc', 'reports', 'orders', 'prices'];
-const allowed = () => TABS[isCo() ? 'company' : 'client'].map(t => t[0]);
+const VIEWS = ['clients', 'order', 'gallery', 'project', 'calc', 'reports', 'orders', 'prices', 'more'];
+// у компании часть экранов открывается не из меню, а из заказа или из «Ещё»
+const allowed = () => isCo() ? ['clients', 'order', 'gallery', 'project', 'reports', 'orders', 'prices', 'more'] : TABS.client.map(t => t[0]);
+const tabOf = v => !isCo() ? v : v === 'order' ? 'clients' : v === 'gallery' ? (ordNow() ? 'clients' : 'more') : ['orders', 'prices'].includes(v) ? 'more' : v;
 function renderTabs() {
-  $('#tabs').innerHTML = TABS[isCo() ? 'company' : 'client'].map(([id, n]) => `<a href="#${id}"${id === view ? ' aria-current="page"' : ''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id]}</svg><span>${n}</span></a>`).join('');
+  $('#tabs').innerHTML = TABS[isCo() ? 'company' : 'client'].map(([id, n]) => `<a href="#${id}"${id === tabOf(view) ? ' aria-current="page"' : ''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id]}</svg><span>${n}</span></a>`).join('');
   $('#modeChip').textContent = isCo() ? 'Компания' : 'Заказчик';
 }
 function setMode(m, quiet) {
@@ -3435,11 +3545,11 @@ function route() {
   if (h !== view) history.replaceState(null, '', '#' + view);
   renderTabs();
   VIEWS.forEach(v => $('#v-' + v).classList.toggle('on', v === view));
-  $('#main').classList.toggle('full', ['clients', 'gallery', 'reports', 'orders', 'prices'].includes(view));
+  $('#main').classList.toggle('full', ['clients', 'order', 'gallery', 'reports', 'orders', 'prices', 'more'].includes(view));
   renderOrdBar();
   if (view === 'clients') renderClients();
+  if (view === 'order') renderOrder();
   $('#main').dataset.view = view;
-  $('#saveProj').hidden = !(isCo() && view === 'project');
   if (view === 'calc') { showDoors = false; renderCalc(); }
   if (view === 'reports') { showDoors = false; renderReports(); }
   if (view === 'gallery') renderGallery();
@@ -3460,9 +3570,8 @@ function saveProject() {
   const list = mine();
   list.unshift({ id: Date.now(), name: name.slice(0, 80), date: new Date().toLocaleDateString('ru-RU'), s: clone(S) });
   saveMine(list.slice(0, 200));
-  const b = $('#saveProj'); b.textContent = 'Сохранено'; setTimeout(() => (b.textContent = 'Сохранить проект'), 1600);
+  const b = $('#saveProj2'); if (b) { b.textContent = 'Сохранено'; setTimeout(() => (b.textContent = 'В мои проекты'), 1600); }
 }
-$('#saveProj').onclick = saveProject;
 
 // Маленький эскиз шкафа для карточки: фасад с дверями.
 function miniSvg(p) {
@@ -3487,11 +3596,14 @@ function projCard(id, n, sub, p, extra = '') {
   const s = normalizeProject(p);
   return `<article class="gcard"><button class="gpic" data-open="${id}" aria-label="Открыть ${esc(n)}">${miniSvg(s)}</button>
     <div class="gtext"><b>${esc(n)}</b><small>${esc(sub)}</small><small>${s.W}×${s.H}×${s.D} мм · ${esc(col(s.facade).n)}</small><span class="gprice" data-price="${id}">считаю цену…</span></div>
-    <div class="row"><button class="btn sec" data-open="${id}">${ordNow() ? 'Добавить в заказ' : 'Открыть'}</button>${extra}</div></article>`;
+    <div class="row"><button class="btn ${ordNow() ? '' : 'sec'}" data-open="${id}">${ordNow() ? '+ В заказ' : 'Открыть'}</button>${extra}</div></article>`;
 }
 let priceJobs = 0;
 function renderGallery() {
-  const list = mine();
+  const list = mine(), o = ordNow();
+  $('#galTitle').textContent = o ? 'Что добавить в заказ?' : 'Проекты';
+  $('#galLead').textContent = o ? `Клиент: ${o.client}. Выберите готовое решение и подгоните размеры или соберите с нуля.` : 'Готовые решения и ваши сохранённые проекты.';
+  $('#newProj').textContent = o ? '+ Собрать с нуля' : '+ Новый проект с нуля';
   $('#galMine').innerHTML = list.length
     ? `<h3 class="gh">Мои проекты</h3><div class="gcards">${list.map(x => projCard('m' + x.id, x.name, 'сохранён ' + x.date, x.s, `<button class="linkbtn" data-del="${x.id}">Удалить</button>`)).join('')}</div>`
     : '';
@@ -3527,6 +3639,24 @@ function openProject(p, fresh) {
 }
 
 /* ================= заказы клиентов компании ================= */
+// Мастер работает от заказа: клиент → его мебель → предложение клиенту → производство.
+const STAGES = [['new', 'Новый'], ['measure', 'Замер'], ['agreed', 'Согласован'], ['prod', 'В производстве'], ['done', 'Готов']];
+const stageName = id => (STAGES.find(x => x[0] === id) || STAGES[0])[1];
+// номер для звонка и WhatsApp: 0700 123 456 → 996700123456
+const phoneDigits = ph => { let d = String(ph || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '996' + d.slice(1); return d; };
+const contactBtns = o => o.phone ? `<a class="btn sec sm" href="tel:+${phoneDigits(o.phone)}">Позвонить</a><a class="btn sec sm" href="https://wa.me/${phoneDigits(o.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : '';
+const go = v => { if (location.hash === '#' + v) route(); else location.hash = v; };
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c;
+// расчёт заказа тяжёлый (раскрой) — запоминаем последние результаты
+const calcCache = new Map();
+function orderCalc(o) {
+  const items = o.items.map(i => ({ name: i.name, s: i.id === curItem && o.id === curOrd ? S : i.s }));
+  const k = JSON.stringify([items, P]);
+  let r = calcCache.get(k);
+  if (!r) { r = buildOrder(items, P); if (calcCache.size > 40) calcCache.clear(); calcCache.set(k, r); }
+  return r;
+}
+
 function addItem(p, name) {
   const o = ordNow(); if (!o) return;
   const s = normalizeProject(clone(p));
@@ -3541,7 +3671,7 @@ function selectItem(id, quiet) {
   saveOrders();
   if (!quiet) { renderStep(); update(); }
 }
-function openOrder(id, to = 'reports') {
+function openOrder(id, to = 'order') {
   const o = orders.find(x => x.id === id); if (!o) return;
   if (viewing) viewing = null;
   save(); curOrd = id; repScope = 'all';
@@ -3549,77 +3679,242 @@ function openOrder(id, to = 'reports') {
   curItem = it?.id ?? null;
   if (it) S = normalizeProject(clone(it.s));
   saveOrders(); adv = true; renderStep();
-  location.hash = o.items.length ? to : 'gallery';
-  route();
+  go(to);
 }
-function closeOrder() { save(); curOrd = null; curItem = null; saveOrders(); renderOrdBar(); update(); }
-// панель текущего заказа над проектами, конструктором и отчётами
+function closeOrder() { save(); curOrd = null; curItem = null; saveOrders(); renderOrdBar(); update(); if (view === 'gallery') renderGallery(); }
+
+// Полоска над конструктором, отчётами и проектами: чей это заказ и возврат в него одним нажатием
 function renderOrdBar() {
   const bar = $('#ordBar'); if (!bar) return;
   if (!isCo() || viewing || !['gallery', 'project', 'reports'].includes(view)) { bar.hidden = true; return; }
-  const o = ordNow(); bar.hidden = false;
-  bar.innerHTML = o
-    ? `<div class="obar"><span class="ocl">Заказ: <b>${esc(o.client)}</b>${o.phone ? ' · ' + esc(o.phone) : ''}</span>
-        <div class="chips">${o.items.map(i => `<button data-item="${i.id}" aria-pressed="${i.id === curItem}">${esc(i.name)}</button>`).join('')}<button data-oadd>+ Добавить мебель</button></div>
-        <button class="linkbtn" data-oclose>Выйти из заказа</button></div>`
-    : `<div class="obar"><span class="ocl">Проект без заказа клиента.</span><button class="btn sec" data-onew>Новый заказ клиента</button></div>`;
+  const o = ordNow(), it = itemNow();
+  if (!o) {
+    bar.hidden = view === 'gallery';
+    bar.innerHTML = `<div class="obar"><span class="ocl">Проект без клиента</span><button class="linkbtn" data-onew>Записать на клиента</button></div>`;
+    return;
+  }
+  bar.hidden = false;
+  bar.innerHTML = `<div class="obar"><button class="oback" data-oback>← ${esc(o.client)}</button>
+    ${view === 'project' && o.items.length > 1 ? `<div class="chips">${o.items.map(i => `<button data-item="${i.id}" aria-pressed="${i.id === curItem}">${esc(i.name)}</button>`).join('')}</div>`
+      : view === 'project' && it ? `<span class="ocl">${esc(it.name)}</span>` : ''}
+    <button class="linkbtn oclose" data-oclose title="Работать без клиента">Закрыть заказ</button></div>`;
 }
 $('#ordBar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.item) { selectItem(+b.dataset.item); if (view === 'reports') { repScope = 'item'; renderReports(); } }
-  else if (b.hasAttribute('data-oadd')) { save(); location.hash = 'gallery'; }
+  if (b.dataset.item) selectItem(+b.dataset.item);
+  else if (b.hasAttribute('data-oback')) go('order');
   else if (b.hasAttribute('data-oclose')) closeOrder();
-  else if (b.hasAttribute('data-onew')) { location.hash = 'clients'; setTimeout(() => $('#noClient')?.focus(), 50); }
+  else if (b.hasAttribute('data-onew')) { openNewOrd(true); go('clients'); }
 });
-let ordJobs = 0;
+
+/* ---------- список заказов ---------- */
+let cliStage = 'all', cliQ = '', newOpen = false, attachCur = false, ordJobs = 0;
+function openNewOrd(attach = false) {
+  newOpen = true; attachCur = attach;
+  $('#newOrdTitle').textContent = attach ? 'Записать текущий проект на клиента' : 'Новый заказ';
+}
 function renderClients() {
-  const list = orders.slice().sort((a, b) => b.id - a.id);
-  $('#cliList').innerHTML = list.length ? list.map(o => `<article class="order ocard${o.id === curOrd ? ' cur' : ''}">
-      <header><b>${esc(o.client)}</b><span class="tag">${o.date}</span></header>
-      <div class="meta">${o.phone ? `<span>${esc(o.phone)}</span>` : ''}${o.address ? `<span>${esc(o.address)}</span>` : ''}<span data-ototal="${o.id}">${o.items.length ? 'считаю цену…' : 'пока без мебели'}</span></div>
-      ${o.note ? `<p style="margin:6px 0 0">${esc(o.note)}</p>` : ''}
-      <ol class="oitems">${o.items.map(i => `<li><span><b>${esc(i.name)}</b> · ${i.s.W}×${i.s.H}×${i.s.D} мм · ${esc(col(i.s.body).n)} / ${esc(col(i.s.facade).n)}</span>
-        <span class="row"><button class="linkbtn" data-iren="${o.id}:${i.id}">Переименовать</button><button class="linkbtn" data-idel="${o.id}:${i.id}">Убрать</button></span></li>`).join('')}</ol>
-      <div class="row" style="margin-top:8px"><button class="btn" data-oopen="${o.id}">${o.items.length ? 'Отчёты по заказу' : 'Добавить мебель'}</button>${o.items.length ? `<button class="btn sec" data-oedit="${o.id}">Конструктор</button>` : ''}<button class="linkbtn" data-odel="${o.id}">Удалить заказ</button></div>
-    </article>`).join('') : '<div class="empty">Заказов пока нет. Создайте первый: клиент позвонил — записали его и собрали мебель.</div>';
-  // цены заказов считаем по одной, чтобы страница не замирала
-  const job = ++ordJobs, els = [...document.querySelectorAll('[data-ototal]')].filter(el => orders.find(o => o.id === +el.dataset.ototal)?.items.length);
+  $('#newOrd').hidden = !newOpen; $('#newOrdBtn').hidden = newOpen;
+  if (newOpen) setTimeout(() => $('#noClient').focus(), 30);
+  const cnt = id => orders.filter(o => (o.stage || 'new') === id).length;
+  $('#cliStages').innerHTML = orders.length ? [['all', 'Все', orders.length], ...STAGES.map(([id, n]) => [id, n, cnt(id)]).filter(x => x[2])]
+    .map(([id, n, c]) => `<button data-stage="${id}" aria-pressed="${cliStage === id}">${n} · ${c}</button>`).join('') : '';
+  $('#cliQ').hidden = orders.length < 4;
+  renderCliList();
+}
+function renderCliList() {
+  const q = cliQ.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  const list = orders.filter(o => (cliStage === 'all' || (o.stage || 'new') === cliStage)
+    && (!q || o.client.toLowerCase().includes(q) || (qd.length > 2 && phoneDigits(o.phone).includes(qd)))).sort((a, b) => b.id - a.id);
+  $('#cliList').innerHTML = list.length ? list.map(o => `<article class="ocard${o.id === curOrd ? ' cur' : ''}">
+      <button class="ohit" data-oopen="${o.id}" aria-label="Открыть заказ ${esc(o.client)}">
+        <span class="otop"><b>${esc(o.client)}</b><span class="tag st-${o.stage || 'new'}">${stageName(o.stage)}</span></span>
+        <span class="osub">${o.items.length ? `${o.items.length} ${plural(o.items.length, 'изделие', 'изделия', 'изделий')} · <span data-ototal="${o.id}">считаю цену…</span>` : 'пока без мебели'}</span>
+        <span class="osub">${[o.phone, o.address, o.date].filter(Boolean).map(esc).join(' · ')}</span>
+      </button>
+      ${o.phone ? `<div class="row">${contactBtns(o)}</div>` : ''}
+    </article>`).join('')
+    : orders.length ? '<div class="empty">Ничего не нашлось.</div>'
+    : '<div class="empty">Заказов пока нет. Клиент позвонил — нажмите «+ Новый заказ», впишите имя и телефон и добавьте мебель.</div>';
+  const job = ++ordJobs, els = [...document.querySelectorAll('#cliList [data-ototal]')];
   const next = () => {
     if (job !== ordJobs || !els.length) return;
     const el = els.shift(), o = orders.find(x => x.id === +el.dataset.ototal);
-    if (o) el.textContent = 'цена ≈ ' + money(buildOrder(o.items, P).total);
+    if (o) el.textContent = money(orderCalc(o).total);
     setTimeout(next, 0);
   };
   setTimeout(next, 30);
 }
+$('#newOrdBtn').onclick = () => { openNewOrd(); renderClients(); };
+$('#newOrdCancel').onclick = () => { newOpen = false; attachCur = false; $('#newOrd').reset(); renderClients(); };
+$('#cliQ').addEventListener('input', e => { cliQ = e.target.value; renderCliList(); });
+$('#cliStages').addEventListener('click', e => { const b = e.target.closest('[data-stage]'); if (b) { cliStage = b.dataset.stage; renderClients(); } });
 $('#newOrd').addEventListener('submit', e => {
   e.preventDefault();
   const f = new FormData(e.target), client = String(f.get('client') || '').trim();
   if (!client) return;
   save();
-  const o = { id: Date.now(), client: client.slice(0, 80), phone: String(f.get('phone') || '').slice(0, 40), address: String(f.get('address') || '').slice(0, 120),
-    note: String(f.get('note') || '').slice(0, 500), date: new Date().toLocaleDateString('ru-RU'), items: [] };
-  orders.push(o); curOrd = o.id; curItem = null; saveOrders();
-  e.target.reset();
-  location.hash = 'gallery';                           // дальше — выбрать готовое решение или собрать с нуля
+  const o = { id: Date.now(), client: client.slice(0, 80), phone: String(f.get('phone') || '').trim().slice(0, 40), address: String(f.get('address') || '').trim().slice(0, 120),
+    note: String(f.get('note') || '').trim().slice(0, 500), date: new Date().toLocaleDateString('ru-RU'), stage: 'new', items: [] };
+  if (attachCur) o.items.push({ id: Date.now() + 1, name: 'Шкаф 1', s: clone(S) });
+  orders.push(o); curItem = null; saveOrders();
+  newOpen = false; attachCur = false; e.target.reset();
+  openOrder(o.id, 'order');
 });
-$('#cliList').addEventListener('click', e => {
+$('#cliList').addEventListener('click', e => { const b = e.target.closest('[data-oopen]'); if (b) openOrder(+b.dataset.oopen, 'order'); });
+
+/* ---------- экран заказа ---------- */
+let ordEdit = false;
+function renderOrder() {
+  const o = ordNow(); if (!o) { go('clients'); return; }
+  const stage = o.stage || 'new';
+  $('#ordView').innerHTML = `<a class="back" href="#clients">← Все заказы</a>
+    <div class="ohead">
+      <div><h2>${esc(o.client)}</h2><p class="lead">${[o.phone, o.address].filter(Boolean).map(esc).join(' · ') || 'Телефон и адрес не указаны'}</p>${o.note ? `<p class="onote">${esc(o.note)}</p>` : ''}</div>
+      <div class="row">${contactBtns(o)}<button class="btn sec sm" data-oedit>Изменить</button></div>
+    </div>
+    ${ordEdit ? `<form class="form" id="ordEditForm">
+      <label>Имя клиента<input name="client" required value="${esc(o.client)}"></label>
+      <label>Телефон<input name="phone" type="tel" inputmode="tel" value="${esc(o.phone)}"></label>
+      <label class="w">Адрес<input name="address" value="${esc(o.address)}"></label>
+      <label class="w">Примечание<textarea name="note" rows="2">${esc(o.note)}</textarea></label>
+      <div class="row w"><button class="btn">Сохранить</button><button type="button" class="btn sec" data-ecancel>Отмена</button><button type="button" class="linkbtn danger" data-odel>Удалить заказ</button></div>
+    </form>` : ''}
+    <span class="lbl">Этап</span>
+    <div class="chips stages">${STAGES.map(([id, n]) => `<button data-st2="${id}" aria-pressed="${stage === id}">${n}</button>`).join('')}</div>
+    <h3>Мебель</h3>
+    <div class="icards">${o.items.map(i => `<article class="icard">
+        <button class="ipic" data-iopen="${i.id}" aria-label="Открыть ${esc(i.name)} в конструкторе">${miniSvg(i.s)}</button>
+        <div class="itext"><b>${esc(i.name)}</b><small>${esc(projectTitle(i.s))}</small><small>${esc(col(i.s.body).n)} / ${esc(col(i.s.facade).n)}</small>
+          <div class="row"><button class="btn sec sm" data-iopen="${i.id}">Изменить</button><button class="linkbtn" data-imore="${i.id}" aria-expanded="false">Ещё…</button></div>
+          <div class="imore" id="imore${i.id}" hidden><button class="linkbtn" data-iren="${i.id}">Переименовать</button><button class="linkbtn" data-icopy="${i.id}">Сделать копию</button><button class="linkbtn danger" data-idel="${i.id}">Убрать из заказа</button></div>
+        </div></article>`).join('')}
+      <div class="iadd"><button class="btn" data-addlib>+ Из готовых решений</button><button class="btn sec" data-addnew>+ Собрать с нуля</button></div>
+    </div>
+    ${o.items.length ? `<div class="ototal"><small>Цена для клиента</small><b id="oTotal">считаю…</b><small id="oTotSub"></small></div>
+    <h3>Документы</h3>
+    <div class="odocs">
+      <button class="btn" id="ordOffer">Предложение клиенту · PDF</button>
+      <button class="btn" id="ordProd">На производство · PDF</button>
+      <button class="btn sec" data-ocut>Карты кроя</button>
+      <button class="btn sec" data-orep>Все отчёты</button>
+    </div>
+    <p class="note" id="ordNote" hidden></p>
+    <p class="note">Предложение — клиенту: эскизы, размеры, цвета и цена, без себестоимости. На производство — в цех: фурнитура и деталировка. Первое нажатие готовит PDF, второе открывает «Поделиться» (WhatsApp).</p>` : ''}`;
+  if (o.items.length) setTimeout(() => {
+    if (view !== 'order' || ordNow() !== o) return;
+    const r = orderCalc(o), n = r.sheets.reduce((a, x) => a + x.n, 0);
+    $('#oTotal').textContent = money(r.total);
+    $('#oTotSub').textContent = `себестоимость ${money(r.cost)} · листов ЛДСП: ${n}`;
+  }, 30);
+}
+$('#ordView').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const d = b.dataset;
-  if (d.oopen) openOrder(+d.oopen, 'reports');
-  else if (d.oedit) openOrder(+d.oedit, 'project');
-  else if (d.odel) {
-    if (!confirm('Удалить заказ со всей мебелью?')) return;
-    orders = orders.filter(o => o.id !== +d.odel); if (curOrd === +d.odel) { curOrd = null; curItem = null; }
-    saveOrders(); renderClients();
-  } else if (d.iren || d.idel) {
-    const [oid, iid] = (d.iren || d.idel).split(':').map(Number), o = orders.find(x => x.id === oid), it = o?.items.find(i => i.id === iid);
-    if (!it) return;
-    if (d.iren) { const n = prompt('Название изделия:', it.name); if (n) it.name = n.slice(0, 60); }
-    else if (confirm(`Убрать «${it.name}» из заказа?`)) { o.items = o.items.filter(i => i.id !== iid); if (curItem === iid) curItem = o.items[0]?.id ?? null; }
-    saveOrders(); renderClients();
+  const o = ordNow(); if (!o) return;
+  const d = b.dataset, it = id => o.items.find(i => i.id === +id);
+  if (d.st2) { o.stage = d.st2; saveOrders(); renderOrder(); }
+  else if (b.hasAttribute('data-oedit')) { ordEdit = !ordEdit; renderOrder(); }
+  else if (b.hasAttribute('data-ecancel')) { ordEdit = false; renderOrder(); }
+  else if (b.hasAttribute('data-odel')) {
+    if (!confirm(`Удалить заказ «${o.client}» со всей мебелью?`)) return;
+    orders = orders.filter(x => x.id !== o.id); curOrd = null; curItem = null; ordEdit = false; saveOrders(); go('clients');
+  }
+  else if (d.iopen) { selectItem(+d.iopen, true); adv = true; step = 1; showDoors = false; renderStep(); go('project'); }
+  else if (d.imore) { const m = $('#imore' + d.imore); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
+  else if (d.iren) { const x = it(d.iren), n = prompt('Название (например, «Шкаф в спальню»):', x.name); if (n) { x.name = n.trim().slice(0, 60); saveOrders(); renderOrder(); } }
+  else if (d.icopy) { save(); const x = it(d.icopy); const c = { id: Date.now(), name: x.name + ' (копия)', s: clone(x.s) }; o.items.splice(o.items.indexOf(x) + 1, 0, c); saveOrders(); renderOrder(); }
+  else if (d.idel) {
+    const x = it(d.idel); if (!confirm(`Убрать «${x.name}» из заказа?`)) return;
+    o.items = o.items.filter(i => i !== x);
+    if (curItem === x.id) { curItem = o.items[0]?.id ?? null; if (o.items[0]) S = normalizeProject(clone(o.items[0].s)); }
+    saveOrders(); renderOrder();
+  }
+  else if (b.hasAttribute('data-addlib')) { save(); go('gallery'); }
+  else if (b.hasAttribute('data-addnew')) openProject(DEFAULT_PROJECT, true);
+  else if (b.hasAttribute('data-ocut')) { repScope = 'all'; repSel = 'cut'; go('reports'); }
+  else if (b.hasAttribute('data-orep')) { repScope = 'all'; repSel = 'sum'; go('reports'); }
+  else if (b.id === 'ordOffer') {
+    const r = orderCalc(o);
+    shareFiles(b, JSON.stringify([o, P, 'offer']), async () => [new File([pdfFromJpegs(await offerPagesCanvas(o, r))], safeName(`Предложение ${o.client} ${new Date().toLocaleDateString('ru-RU')}`).slice(0, 150) + '.pdf', { type: 'application/pdf' })], 'Предложение');
+  }
+  else if (b.id === 'ordProd') {
+    save(); repScope = 'all';
+    const r = orderCalc(o);
+    shareFiles(b, JSON.stringify([o, P, 'prod']), async () => [new File([pdfFromJpegs(await prodPagesCanvas(r))], safeName(`Производство ${o.client} ${new Date().toLocaleDateString('ru-RU')}`).slice(0, 150) + '.pdf', { type: 'application/pdf' })], 'Задание на производство');
   }
 });
+$('#ordView').addEventListener('submit', e => {
+  if (e.target.id !== 'ordEditForm') return;
+  e.preventDefault();
+  const o = ordNow(), f = new FormData(e.target), client = String(f.get('client') || '').trim();
+  if (!o || !client) return;
+  Object.assign(o, { client: client.slice(0, 80), phone: String(f.get('phone') || '').trim().slice(0, 40), address: String(f.get('address') || '').trim().slice(0, 120), note: String(f.get('note') || '').trim().slice(0, 500) });
+  ordEdit = false; saveOrders(); renderOrder();
+});
+
+/* ---------- предложение клиенту → PDF ---------- */
+// Эскиз каждого изделия, размеры, цвета, что внутри и итоговая цена. Без себестоимости и деталировки.
+async function offerPagesCanvas(o, r) {
+  const date = new Date().toLocaleDateString('ru-RU'), out = [];
+  const M = 36, R = PDF_W - 36, BOT = PDF_H - 40;
+  let cv, c, y, page = 0;
+  const F = (sz, b = '') => (c.font = `${b} ${sz}px Arial, Helvetica, sans-serif`);
+  const txt = (t, x, yy, sz = 10, b = '', al = 'left', color = '#000') => { F(sz, b); c.fillStyle = color; c.textAlign = al; c.fillText(String(t), x, yy); };
+  const wrap = (t, x, w, sz = 10, b = '', lh = 13) => {         // текст в несколько строк
+    F(sz, b); let line = '';
+    for (const word of String(t).split(' ')) {
+      const test = line ? line + ' ' + word : word;
+      if (c.measureText(test).width > w && line) { txt(line, x, y, sz, b); y += lh; line = word; } else line = test;
+    }
+    if (line) { txt(line, x, y, sz, b); y += lh; }
+  };
+  const hr = (yy, col = '#ccc') => { c.strokeStyle = col; c.lineWidth = 0.6; c.beginPath(); c.moveTo(M, yy); c.lineTo(R, yy); c.stroke(); };
+  const flush = async () => {
+    txt(`Предложение от ${date} · стр. ${page}`, R, PDF_H - 20, 7.5, '', 'right', '#666');
+    const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.9));
+    out.push({ w: cv.width, h: cv.height, jpg: new Uint8Array(await blob.arrayBuffer()) });
+  };
+  const newPage = async () => {
+    if (cv) await flush();
+    cv = document.createElement('canvas'); cv.width = Math.round(PDF_W * PDF_K); cv.height = Math.round(PDF_H * PDF_K);
+    c = cv.getContext('2d'); c.scale(PDF_K, PDF_K); c.fillStyle = '#fff'; c.fillRect(0, 0, PDF_W, PDF_H);
+    page++; y = 46;
+  };
+  await newPage();
+  txt('Коммерческое предложение', M, y, 20, 'bold');
+  if (user?.role === 'master' && user.name) txt(user.name, R, y, 11, 'bold', 'right');
+  y += 26;
+  [['Заказчик', o.client], ['Телефон', o.phone], ['Адрес', o.address], ['Дата', date]].filter(([, v]) => v).forEach(([k, v]) => { txt(k, M, y, 10, '', 'left', '#555'); txt(v, M + 80, y, 10, 'bold'); y += 15; });
+  y += 10; hr(y, '#000'); y += 22;
+  const hinge = s => s.type === 'coupe' ? `система купе «${s.coupe === 'prem' ? 'Премиум' : 'Стандарт'}»` : `петли ${s.hinge === 'soft' ? 'с доводчиком' : 'обычные'}`;
+  const handle = s => ({ bar: 'ручки-скобы', rail: 'ручки-рейлинги', push: 'без ручек, открытие нажатием' })[s.handle];
+  for (let i = 0; i < r.items.length; i++) {
+    const s = r.items[i].s, dp = doorPlan(s);
+    const ar = (s.H + 80) / (s.W + 80); let iw = 150, ih = iw * ar; if (ih > 175) { ih = 175; iw = ih / ar; }
+    if (y + Math.max(ih, 110) > BOT) await newPage();
+    const top = y;
+    const img = await svgImage(miniSvg(s), Math.round(iw * PDF_K), Math.round(ih * PDF_K));
+    c.drawImage(img, M + (150 - iw) / 2, top - 8, iw, ih);
+    const x = M + 175, w = R - x;
+    y = top + 4;
+    txt(`${i + 1}. ${r.items[i].name}`, x, y, 13, 'bold'); y += 18;
+    const lines = [
+      `${s.type === 'coupe' ? 'Шкаф-купе' : 'Распашной шкаф'}, ширина ${s.W} × высота ${s.H} × глубина ${s.D} мм`,
+      `Корпус: ${col(s.body).n}. Фасады: ${col(s.facade).n}${s.type === 'coupe' && s.doorFill !== 'ldsp' ? (s.doorFill === 'mirror' ? ', зеркало' : ', ЛДСП и зеркало') : ''}`,
+      `Двери: ${dp.k} шт., ${hinge(s)}${s.type === 'swing' ? ', ' + handle(s) : ''}`,
+      `Внутри: ${s.fills.map((f, k) => `${k + 1} — ${FILLS.find(x => x.id === f).n.toLowerCase()}`).join('; ')}`,
+    ];
+    for (const l of lines) { wrap(l, x, w, 10, '', 13); y += 3; }
+    y = Math.max(y, top + ih - 8) + 14; hr(y - 8); y += 10;
+  }
+  if (y + 90 > BOT) await newPage();
+  y += 6;
+  txt('Стоимость заказа', M, y, 12, 'bold'); txt(money(r.total), R, y + 2, 20, 'bold', 'right'); y += 24;
+  F(9);
+  wrap('В стоимость входят материалы, фурнитура, изготовление, доставка и сборка. Окончательная цена — после замера на месте.', M, R - M, 9, '', 12);
+  await flush();
+  return out;
+}
 
 /* ================= приветствие ================= */
 // Показывается при каждом открытии приложения: заказчик или компания.
@@ -3630,8 +3925,9 @@ function showWelcome() {
 }
 const closeWelcome = () => { $('#welcome').hidden = true; };
 $('#wClient').onclick = () => { closeWelcome(); adv = false; sstep = 0; setMode('client'); location.hash = 'project'; };
-$('#wMaster').onclick = () => { closeWelcome(); setMode('company'); location.hash = 'gallery'; };
+$('#wMaster').onclick = () => { closeWelcome(); setMode('company'); location.hash = 'clients'; };
 $('#wContinue').onclick = () => { closeWelcome(); setMode(mode); };
+$('#mMode').onclick = () => showWelcome();
 $('#wLogin').onclick = () => { closeWelcome(); if (!mode) setMode('client', true); authMode = 'login'; location.hash = 'orders'; renderOrders(); };
 
 if (mode === 'company') adv = true;

@@ -1759,7 +1759,9 @@ function drillPlan(s) {
   const sideL = side('sideL', 'Боковина левая', L0 + T, 1), sideR = side('sideR', 'Боковина правая', -L0 - T, -1);
   const flat = (id, name, label, y, stage) => panel({ id, name, label, w: Wi, h: dT, stage, view: 'вид сверху, перед — внизу',
     O: [L0 + T, y, D / 2], U: [1, 0, 0], V: [0, 0, -1], N: [0, 1, 0] });
-  const top = flat('top', 'Крыша', 'Крыша', H, 'sides'), bot = flat('bot', 'Дно', 'Дно', PL + T, 'base');
+  const top = flat('top', 'Крыша', 'Крыша', H, 'sides'), bot = flat('bot', 'Дно', 'Дно', PL, 'base');
+  // дно сверлят снизу: смотрим на нижнюю сторону (лево и право на рисунке меняются местами)
+  Object.assign(bot, { N: [0, -1, 0], view: 'вид снизу, перед — внизу' });
   const plinth = (id, label, z) => panel({ id, name: 'Цоколь', label, w: Wi, h: PL, stage: 'base', view: 'вид спереди',
     O: [L0 + T, 0, z], U: [1, 0, 0], V: [0, 1, 0], N: [0, 0, 1] });
   const plF = plinth('plF', 'Цоколь', D / 2 - c.plinthIn);       // цоколь один — спереди, утоплен внутрь
@@ -4311,7 +4313,7 @@ function drillSvg(gp, title) {
   else if (p.U?.[2] === -1) o += p.flip ? lab('ПЕРЕД', w + mr - fs * 0.5, h / 2, 90) : lab('ПЕРЕД', -ml + fs * 0.7, h / 2, -90);
   else if (p.V?.[2] === -1) o += lab('ПЕРЕД ▼', w / 2, h + mb - fs * 0.3);
   if (!p.V || p.V[1] === 1) o += lab('НИЗ ▼', w / 2, h + mb - fs * 0.3);
-  if (p.U?.[0] === 1 && !p.hingeEdge) o += lab('◀ ЛЕВО', 0, -mt + fs * 0.75, 0, 'start') + lab('ПРАВО ▶', w, -mt + fs * 0.75, 0, 'end');
+  if (p.U?.[0] === 1 && !p.hingeEdge) o += lab(p.flip ? '◀ ПРАВО' : '◀ ЛЕВО', 0, -mt + fs * 0.75, 0, 'start') + lab(p.flip ? 'ЛЕВО ▶' : 'ПРАВО ▶', w, -mt + fs * 0.75, 0, 'end');
   o += `<text x="${w / 2}" y="${-mt + fs * 0.75}" font-family="Arial, sans-serif" font-size="${fs * 0.7}" text-anchor="middle" fill="${ink}">${R(w)} × ${R(h)}</text>`;
   return { svg: `<svg viewBox="${-ml} ${-mt} ${w + ml + mr} ${h + mt + mb}" class="dsvg" role="img" aria-label="${esc(title)}">` + o + '</svg>', vw: w + ml + mr, vh: h + mt + mb };
 }

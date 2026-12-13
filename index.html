@@ -2158,15 +2158,18 @@ function create3D(container, { onSection } = {}) {
 
     // одежда на плечиках вдоль штанги: плотно, разной длины, толщины и цвета
     const hangClothes = (R, xs, sw, ry, maxLen, cz, depth) => {
-      const wide = Math.min(460, depth - 60);
+      // вещь не должна выходить за переднюю кромку и протыкать закрытую дверь: оставляем по 25 мм спереди и сзади
+      const room = depth - 50, wide = Math.min(460, room);
       let x = xs + 30 + R() * 20;
       while (x < xs + sw - 50) {
         const r = R(), kind = r < 0.2 ? 'pants' : r < 0.32 && maxLen > 1100 ? 'dress' : r < 0.55 ? 'jacket' : 'shirt';
         const len = Math.min(maxLen - 20, kind === 'pants' ? 560 + R() * 80 : kind === 'dress' ? 1050 + R() * 250 : kind === 'jacket' ? 780 + R() * 180 : 700 + R() * 120);
         const thick = kind === 'jacket' ? 70 + R() * 40 : kind === 'pants' ? 45 + R() * 15 : 40 + R() * 25;
-        const gw = kind === 'pants' ? wide * 0.9 : wide * (0.88 + R() * 0.12);
+        // низ платья и пиджака шире плеч (flare в garmentGeo) — учитываем, чтобы самая широкая часть влезла
+        const flareK = kind === 'dress' ? 1.25 : kind === 'pants' ? 0.62 : 1.06;
+        const gw = Math.min(kind === 'pants' ? wide * 0.9 : wide * (0.88 + R() * 0.12), room / flareK);
         const m = new THREE.Mesh(garmentGeo(gw, len, thick, R, kind), CLOTH[Math.floor(R() * CLOTH.length)]);
-        m.position.set(x + thick / 2, ry - (kind === 'pants' ? 58 : 38), cz); m.rotation.x = (R() - 0.5) * 0.03; m.rotation.y = (R() - 0.5) * 0.05;
+        m.position.set(x + thick / 2, ry - (kind === 'pants' ? 58 : 38), cz); m.rotation.x = (R() - 0.5) * 0.03; m.rotation.y = (R() - 0.5) * 0.02;
         m.castShadow = m.receiveShadow = true; items.add(m);
         // плечики: крючок над штангой, плечики-треугольник по ширине вещи
         const hx = x + thick / 2, hook = new THREE.Mesh(new THREE.TorusGeometry(11, 2, 6, 14, Math.PI * 1.25), chrome);

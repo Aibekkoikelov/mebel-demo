@@ -4138,18 +4138,6 @@ async function prodPagesCanvas(r) {
       txt('В разборе' + head, M, y + 6, 16, 'bold'); y += 18;
       const im = await imgOf(urls[0]), iw = R - M, ih = iw * im.height / im.width * 0.8;
       c.drawImage(im, 0, im.height * 0.1, im.width, im.height * 0.8, M, y, iw, ih); y += ih + 14;
-      txt('Порядок сборки', M, y + 6, 14, 'bold'); y += 18;
-      const cols = 4, gap = 8, tw = (R - M - gap * (cols - 1)) / cols, th = tw * 760 / 900;
-      for (let n = 0; n < a.steps.length; n++) {
-        const col = n % cols; if (col === 0 && n) y += th + 30;
-        if (col === 0 && y + th + 26 > BOT) await newPage();
-        const x = M + col * (tw + gap);
-        if (urls[n + 1]) c.drawImage(await imgOf(urls[n + 1]), x, y, tw, th);
-        c.strokeStyle = '#ddd'; c.lineWidth = 0.6; c.strokeRect(x, y, tw, th);
-        const bw = badge(String(n + 1), x, y + th + 12, 8.5, '#3b332c');
-        wrap(a.steps[n].title, tw - bw - 6, 8).slice(0, 2).forEach((t, j) => txt(t, x + bw + 5, y + th + 12 + j * 10, 8));
-      }
-      y += th + 30;
     }
     // 3. присадка: карточки деталей
     await newPage();
@@ -4332,7 +4320,6 @@ function asmHtml(r) {
   return list.map((a, k) => {
     const head = list.length > 1 ? ` · ${k + 1}. ${esc(a.it.name)}` : '';
     const plist = itemParts(r, a.idx).map(({ p, no }) => `<li><span class="pno">${no}</span><span>${esc(p.name)} <small>${p.L}×${p.W} · ${p.qty} шт.</small></span></li>`).join('');
-    const st = a.steps.map((sp, n) => `<figure class="athumb"><div class="aimg" data-asm="${k}:${n + 1}"><span>…</span></div><figcaption><span class="pno sm">${n + 1}</span>${esc(sp.title)}</figcaption></figure>`).join('');
     const cards = drillCards(a, r).map(c => `<figure class="dcard2"><header><span class="pno">${c.no}</span><div><b>${esc(c.title)}</b><small>${esc(c.qty)}</small></div></header>
       <div class="dbody"><div class="dloc">${c.loc}</div>${c.svgs.map(d => `<div class="dsv${d.vw / d.vh > 1.6 ? ' wide' : ''}">${d.svg}${d.cap ? `<small>${esc(d.cap)}</small>` : ''}</div>`).join('')}</div></figure>`).join('');
     const s = a.s;
@@ -4340,7 +4327,6 @@ function asmHtml(r) {
       <div class="afront"><div class="fbox">${frontSvg(a, r)}<p class="note">Вид спереди без дверей. Синие цифры — высота полки от дна, мм; зелёным — штанга. На боковинах отверстия считаются от пола — на ${PL + T} мм больше (дно + цоколь).</p></div><ol class="plist">${plist}</ol></div>
       <div class="achips"><span>Диагонали корпуса ≈ ${Math.round(Math.hypot(s.W, s.H - PL))} мм</span><span>Потолок выше ${Math.round(Math.hypot(s.H, s.D))} мм — можно собирать лёжа</span></div>
       <h3>В разборе</h3><div class="aimg ex" data-asm="${k}:0"><span>Готовлю рисунок…</span></div>
-      <h3>Порядок сборки</h3><div class="athumbs">${st}</div>
       <h3>Присадка${head}</h3>${drillLegend()}<div class="dcards">${cards}</div>`;
   }).join('');
 }
@@ -4363,7 +4349,7 @@ async function asmShotsFor(a, r) {
     return partNo(r, a.idx, name, dim[0], dim[1]).replace('№', '');
   };
   const over = { show: ['base', 'sides', 'parts', 'back', 'shelves', 'drawers'], add: [], explode: true, label, view: 'face' };
-  const urls = v.asmShots(a.s, [over, ...a.steps.filter(sp => sp.show)], drillDots(a.plan));
+  const urls = v.asmShots(a.s, [over], drillDots(a.plan));
   asmCache.set(key, urls);
   return urls;
 }

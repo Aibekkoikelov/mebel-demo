@@ -4179,9 +4179,10 @@ const mmS = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const listJ = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1] : a.join('');
 // номер детали в деталировке (по названию и размеру; у заказа — внутри своего изделия)
 function partNo(r, idx, name, w, h) {
-  const a = Math.round(w), b = Math.round(h), ok = p => (p.item == null || p.item === idx) && p.name === name;
-  let i = r.parts.findIndex(p => ok(p) && ((p.L === a && p.W === b) || (p.L === b && p.W === a)));
-  if (i < 0) i = r.parts.findIndex(ok);
+  // номер внутри своего изделия: у каждого шкафа заказа нумерация с 1
+  const a = Math.round(w), b = Math.round(h), own = r.parts.filter(p => p.item == null || p.item === idx), ok = p => p.name === name;
+  let i = own.findIndex(p => ok(p) && ((p.L === a && p.W === b) || (p.L === b && p.W === a)));
+  if (i < 0) i = own.findIndex(ok);
   return i < 0 ? '' : '№' + (i + 1);
 }
 function asmSteps(it, idx, r) {
@@ -4336,7 +4337,7 @@ function asmItems(r) {
   const items = r.items || [{ name: itemNow()?.name || 'Изделие', s: S }];
   return items.map((it, idx) => ({ it, idx: r.items ? idx : null, ...asmSteps(it, r.items ? idx : null, r) }));
 }
-const itemParts = (r, idx) => r.parts.map((p, i) => ({ p, no: i + 1 })).filter(x => x.p.item == null || x.p.item === idx);
+const itemParts = (r, idx) => r.parts.filter(p => p.item == null || p.item === idx).map((p, i) => ({ p, no: i + 1 }));
 function asmHtml(r) {
   const list = asmItems(r);
   return list.map((a, k) => {

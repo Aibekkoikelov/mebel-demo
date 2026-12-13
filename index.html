@@ -415,6 +415,7 @@ a.wbig{display:flex;justify-content:center;align-items:center;text-decoration:no
 .mlist{display:grid;gap:8px;margin-top:12px}
 .mlist a,.mlist button{display:grid;gap:2px;text-align:left;text-decoration:none;color:var(--ink);background:var(--pan);border:0;border-radius:14px;padding:14px 16px;font:inherit;min-height:60px}
 .mlist small{color:var(--mut);font-size:14px}
+#steps{scroll-margin-top:8px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -2733,7 +2734,13 @@ function renderAdv() {
 function onStep() {
   if (adv) { if (step === 3) showDoors = true; if (step === 2) showDoors = false; }
   else showDoors = sstep >= 2;
-  renderStep(); update(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  renderStep(); update(); toSteps(); }
+// После смены шага: на компьютере эскиз и шаги рядом — просто наверх.
+// На телефоне эскиз сверху, поэтому встаём на полоску шагов, а не уезжаем к эскизу.
+function toSteps() {
+  if (!matchMedia('(max-width: 900px)').matches) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  $('#steps').scrollIntoView({ block: 'start' });
+}
 $('#steps').addEventListener('click', e => {
   if (e.target.closest('#goSimple')) { adv = false; sstep = 3; onStep(); return; }
   const t = e.target.closest('[data-st]'); if (t) { step = +t.dataset.st; onStep(); }

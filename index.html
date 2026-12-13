@@ -479,6 +479,12 @@ a.wbig{display:flex;justify-content:center;align-items:center;text-decoration:no
 .rem span{font-size:14px;color:var(--mut)}
 .rem.late{border-left-color:light-dark(#b42318,#ff8a80)}
 .rem.late span{color:light-dark(#b42318,#ff8a80)}
+.sync{font-size:14px;color:var(--mut);margin:10px 0 0;padding:8px 12px;border-radius:10px;background:var(--pan)}
+.sync[hidden]{display:none}
+.sync.ok::before{content:"● ";color:var(--ok)}
+.sync.saving::before{content:"● ";color:var(--acc)}
+.sync.offline{color:light-dark(#b42318,#ff8a80)}
+.sync .linkbtn{padding:0;min-height:0;display:inline}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -531,6 +537,7 @@ a.wbig{display:flex;justify-content:center;align-items:center;text-decoration:no
       <label class="w">Примечание<textarea name="note" rows="2" placeholder="Например: 5 этаж без лифта, замер в субботу"></textarea></label></div></details>
     <div class="row w"><button class="btn">Создать</button><button type="button" class="btn sec" id="newOrdCancel">Отмена</button></div>
   </form>
+  <p class="sync" id="cliSync" hidden></p>
   <div class="remind" id="cliRemind" hidden></div>
   <input class="search" id="cliQ" type="search" placeholder="Поиск по имени или телефону" aria-label="Поиск заказа">
   <div class="filters" id="cliFilters" hidden>
@@ -1669,6 +1676,15 @@ function demoApi(method, url, body) {
     need();
     if (method === 'PUT') { need('master'); me.prices = normalizePrices(body.prices); }
     out = { prices: normalizePrices(me.prices || DEFAULT_PRICES) };
+  } else if (url.startsWith('/api/jobs')) {
+    need('master'); db.jobs = db.jobs || [];
+    const cid = +(url.match(/^\/api\/jobs\/(\d+)$/) || [])[1];
+    const row = db.jobs.find(j => j.masterId === me.id && j.cid === cid);
+    if (method === 'GET') out = { jobs: db.jobs.filter(j => j.masterId === me.id).map(j => ({ cid: j.cid, upd: j.upd, deleted: !!j.deleted, job: j.deleted ? null : j.job })) };
+    else if (method === 'PUT') {
+      if (row && row.upd > body.upd) out = { ok: true, stale: true };
+      else { const job = { ...body.job, id: cid }; if (row) Object.assign(row, { job, upd: body.upd, deleted: false }); else db.jobs.push({ masterId: me.id, cid, job, upd: body.upd }); out = { ok: true, job }; }
+    } else if (method === 'DELETE') { if (row) Object.assign(row, { job: null, deleted: true, upd: Date.now() }); out = { ok: true }; }
   } else if (method === 'POST' && url === '/api/orders') {
     need('client');
     if (!String(body.city || '').trim()) fail('Заполните поле «Город»');
@@ -2465,7 +2481,79 @@ const U = () => (unit === 'cm' ? 'см' : 'мм');
 // { id, client, phone, address, note, date, items: [{ id, name, s }] }. Конструктор редактирует текущее изделие.
 const raw = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 let orders = raw('mk.orders', []), curOrd = raw('mk.curOrd', null), curItem = raw('mk.curItem', null);
-const saveOrders = () => { sv('mk.orders', orders); sv('mk.curOrd', curOrd); sv('mk.curItem', curItem); };
+const saveOrders = () => { sv('mk.orders', orders); sv('mk.curOrd', curOrd); sv('mk.curItem', curItem); queueSync(); };
+
+/* ---------- заказы на сервере ----------
+   Без входа заказы живут только в этом браузере. Вошёл мастер — каждый изменённый заказ уходит на сервер,
+   а при открытии подтягиваются правки с других устройств. Нет связи — правки ждут и уходят позже.
+   synced: id → { h: снимок заказа, который точно есть на сервере, upd: время этой правки }. */
+let synced = raw('mk.ordSync', {}), syncState = 'idle', syncTimer = null, pulling = false;
+const jobsOn = () => user?.role === 'master';
+const snap = o => JSON.stringify({ ...o, upd: 0 });
+function queueSync() { if (!jobsOn()) return; clearTimeout(syncTimer); syncTimer = setTimeout(pushOrders, 700); }
+function setSync(st) { syncState = st; const el = document.getElementById('cliSync'); if (el && view === 'clients') renderSyncNote(); }
+async function pushOrders() {
+  if (!jobsOn()) return;
+  setSync('saving');
+  let failed = false;
+  for (const o of orders.slice()) {
+    const h = snap(o); if (synced[o.id]?.h === h) continue;
+    const upd = Date.now();
+    try { await api('PUT', '/api/jobs/' + o.id, { job: o, upd }); synced[o.id] = { h, upd }; }
+    catch { failed = true; break; }
+  }
+  if (!failed) for (const id of Object.keys(synced)) {
+    if (orders.some(o => String(o.id) === id)) continue;
+    try { await api('DELETE', '/api/jobs/' + id); delete synced[id]; } catch { failed = true; break; }
+  }
+  sv('mk.ordSync', synced);
+  setSync(failed ? 'offline' : 'ok');
+  if (failed) { clearTimeout(syncTimer); syncTimer = setTimeout(pushOrders, 30000); }   // повторим через полминуты
+}
+async function pullOrders() {
+  if (!jobsOn() || pulling) return;
+  pulling = true;
+  try {
+    const { jobs } = await api('GET', '/api/jobs');
+    let changed = false;
+    for (const j of jobs) {
+      const i = orders.findIndex(o => o.id === j.cid), local = orders[i], mine = synced[j.cid];
+      const clean = local && mine && snap(local) === mine.h;            // у нас нет неотправленных правок
+      if (j.deleted) {
+        if (local && clean) { orders.splice(i, 1); changed = true; if (curOrd === j.cid) { curOrd = null; curItem = null; } }
+        if (!local || clean) delete synced[j.cid];
+      } else if (!local) { orders.push(j.job); synced[j.cid] = { h: snap(j.job), upd: j.upd }; changed = true; }
+      else if (clean && j.upd > mine.upd) {                              // на другом устройстве правили позже
+        orders[i] = j.job; synced[j.cid] = { h: snap(j.job), upd: j.upd }; changed = true;
+        if (curOrd === j.cid && !orders[i].items.some(x => x.id === curItem)) curItem = orders[i].items[0]?.id ?? null;
+      }
+    }
+    sv('mk.ordSync', synced);
+    if (changed) { sv('mk.orders', orders); sv('mk.curOrd', curOrd); sv('mk.curItem', curItem); if (view === 'clients') renderClients(); if (view === 'order') renderOrder(); }
+    await pushOrders();                                                  // заодно отправляем всё неотправленное
+  } catch { setSync('offline'); }
+  finally { pulling = false; }
+}
+// Заказы привязаны к аккаунту: чужие заказы на этом телефоне не должны уйти в ваш аккаунт
+function claimOrders(u) {
+  const owner = raw('mk.ordOwner', null);
+  if (owner && owner !== u.id) { orders = []; synced = {}; curOrd = null; curItem = null; sv('mk.orders', orders); sv('mk.ordSync', synced); sv('mk.curOrd', null); sv('mk.curItem', null); }
+  sv('mk.ordOwner', u.id);                     // заказы без владельца (до первого входа) переходят в этот аккаунт
+}
+const unsynced = () => orders.some(o => synced[o.id]?.h !== snap(o));
+function renderSyncNote() {
+  const el = document.getElementById('cliSync'); if (!el) return;
+  if (!isCo()) { el.hidden = true; return; }
+  el.hidden = false;
+  el.className = 'sync ' + (jobsOn() ? syncState : 'local');
+  el.innerHTML = !jobsOn()
+    ? `Заказы хранятся только в этом браузере. <button class="linkbtn" id="syncLogin">Войдите</button> — и они будут на сервере и на всех ваших устройствах.`
+    : syncState === 'saving' ? 'Сохраняю на сервер…'
+    : syncState === 'offline' ? 'Нет связи с сервером. Всё сохранено на этом устройстве и отправится, когда связь появится.'
+    : `Сохранено на сервере · ${esc(user.name)}`;
+}
+window.addEventListener('online', () => { if (jobsOn()) pushOrders(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && jobsOn() && ['clients', 'order'].includes(view)) pullOrders(); });
 const ordNow = () => (isCo() && !viewing && orders.find(o => o.id === curOrd)) || null;
 const itemNow = () => ordNow()?.items.find(i => i.id === curItem) || null;
 const save = () => {
@@ -3507,7 +3595,10 @@ $('#ordBody').addEventListener('click', async e => {
   if (d.back) { authMode = 'register'; authRole = 'client'; renderOrders(); }
   else if (d.am) { authMode = d.am; renderOrders(); }
   else if (d.ar) { authRole = d.ar; renderOrders(); }
-  else if (t.id === 'logout') { setToken(null); user = null; P = normalizePrices(ld('mk.prices', DEFAULT_PRICES)); setConstruct(P); renderOrders(); update(); }
+  else if (t.id === 'logout') {
+    if (user?.role === 'master' && orders.length && unsynced() && !confirm('Часть заказов ещё не отправлена на сервер. Если выйти, на этом устройстве они пропадут. Выйти?')) return;
+    if (user?.role === 'master') { orders = []; synced = {}; curOrd = null; curItem = null; sv('mk.orders', orders); sv('mk.ordSync', synced); sv('mk.curOrd', null); sv('mk.curItem', null); sv('mk.ordOwner', null); }
+    setToken(null); user = null; P = normalizePrices(ld('mk.prices', DEFAULT_PRICES)); setConstruct(P); renderOrders(); update(); }
   else if (d.choose) { t.disabled = true; try { await api('POST', `/api/orders/${d.choose}/choose`, { offerId: +d.of }); } catch (err) { ordMsg = err.message; } renderOrders(); }
   else if (d.cancel) { t.disabled = true; try { await api('DELETE', `/api/orders/${d.cancel}`); } catch (err) { ordMsg = err.message; } renderOrders(); }
   else if (d.view) { const o = ordCache.find(x => x.id === +d.view); if (o) startViewing(o); }
@@ -3559,7 +3650,11 @@ function stopViewing() {
 async function onLogin(u) {
   user = u;
   setMode(u.role === 'master' ? 'company' : 'client', true);
-  if (u.role === 'master') { try { P = normalizePrices((await api('GET', '/api/me/prices')).prices); setConstruct(P); } catch {} }
+  if (u.role === 'master') {
+    claimOrders(u);
+    try { P = normalizePrices((await api('GET', '/api/me/prices')).prices); setConstruct(P); } catch {}
+    pullOrders();
+  }
   if (view === 'orders') renderOrders();
   if (view === 'prices') renderPrices();
   update();
@@ -3838,7 +3933,10 @@ function openNewOrd(attach = false) {
   newOpen = true; attachCur = attach;
   $('#newOrdTitle').textContent = attach ? 'Записать текущий проект на клиента' : 'Новый заказ';
 }
+let lastPull = 0;
 function renderClients() {
+  renderSyncNote();
+  if (jobsOn() && Date.now() - lastPull > 20000) { lastPull = Date.now(); pullOrders(); }
   $('#newOrd').hidden = !newOpen; $('#newOrdBtn').hidden = newOpen;
   // напоминания по всем заказам: просроченная установка и что сделать после оплаты
   const rem = orders.map(o => ({ o, n: nextSteps(o), i: instInfo(o) })).filter(x => x.n.length || x.i?.cls === 'late')
@@ -3901,6 +3999,7 @@ $('#newOrd').addEventListener('submit', e => {
   newOpen = false; attachCur = false; e.target.reset();
   openOrder(o.id, 'order');
 });
+$('#cliSync').addEventListener('click', e => { if (e.target.id === 'syncLogin') { authMode = 'login'; authRole = 'master'; go('orders'); } });
 $('#cliRemind').addEventListener('click', e => { const b = e.target.closest('[data-oopen]'); if (b) openOrder(+b.dataset.oopen, 'order'); });
 $('#cliList').addEventListener('click', e => { const b = e.target.closest('[data-oopen]'); if (b) openOrder(+b.dataset.oopen, 'order'); });
 

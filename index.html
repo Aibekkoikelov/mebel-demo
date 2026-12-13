@@ -1272,7 +1272,7 @@ let CN = null;                // текущие настройки констр�
 function setConstruct(P = DEFAULT_PRICES) {
   const n = (k, a, b) => Math.round(clampTo(P[k] ?? DEFAULT_PRICES[k], a, b));
   CN = {
-    plinth: n('plinth', 40, 200), shelfGap: n('shelfGap', 0, 10), shelfBack: n('shelfBack', 0, 100),
+    plinth: n('plinth', 40, 200), plinthIn: n('plinthIn', 0, 100), shelfGap: n('shelfGap', 0, 10), shelfBack: n('shelfBack', 0, 100),
     partBack: n('partBack', 0, 100), topBack: n('topBack', 0, 100), backMode: n('backMode', 0, 1), groove: n('groove', 0, 15),
     doorGap: n('doorGap', 0, 10), doorEdge: n('doorEdge', 0, 10), drawerH: n('drawerH', 80, 300), drawerSlide: n('drawerSlide', 0, 30),
     drawerHinge: n('drawerHinge', 0, 120), drawerSideBack: n('drawerSideBack', 0, 200),
@@ -1352,7 +1352,7 @@ const DEFAULT_PRICES = {
   handleBar: 180, handleRail: 320, handlePush: 350, rod: 300, rodHold: 40, support: 5, confirm: 4,
   coupeStd: 4500, coupePrem: 8500, rail: 900,
   cut: 700, edgeW: 30, transport: 1500, other: 0, markup: 30,
-  plinth: 100, shelfGap: 0, shelfBack: 20, partBack: 0, topBack: 0, backMode: 0, groove: 8,
+  plinth: 100, plinthIn: 30, shelfGap: 0, shelfBack: 20, partBack: 0, topBack: 0, backMode: 0, groove: 8,
   doorGap: 3, doorEdge: 2, drawerH: 150, drawerSlide: 13, drawerHinge: 40, drawerSideBack: 50,
   kerf: 4, trim: 10, edgeComp: 2, minRest: 150, cutMode: 0, cutDir: 0, ldspFmt: 0, grainAll: 0, edge2: 0,
 };
@@ -1366,7 +1366,7 @@ const PRICE_LABELS = {
   cut: 'Распил, за лист', edgeW: 'Кромление, за м',
   transport: 'Транспортные расходы, на заказ', other: 'Прочие расходы, на заказ',
   markup: 'Наценка компании, % (сборка, установка и заработок)',
-  plinth: 'Высота цоколя, мм', shelfGap: 'Полка уже отделения на, мм (0 — точно в размер)', shelfBack: 'Полка меньше глубины корпуса на, мм',
+  plinth: 'Высота цоколя, мм', plinthIn: 'Цоколь утоплен от переднего края на, мм', shelfGap: 'Полка уже отделения на, мм (0 — точно в размер)', shelfBack: 'Полка меньше глубины корпуса на, мм',
   partBack: 'Перегородка меньше глубины корпуса на, мм', topBack: 'Крыша и дно меньше глубины корпуса на, мм',
   backMode: 'Задняя стенка: 0 — накладная на торцы, 1 — в паз', groove: 'Глубина паза под заднюю стенку, мм',
   doorGap: 'Зазор между дверями, мм', doorEdge: 'Зазор двери от края корпуса, мм',
@@ -1387,7 +1387,7 @@ const PRICE_GROUPS = [
   ['Распил и кромление', ['cut', 'edgeW']],
   ['Прочие расходы', ['transport', 'other']],
   ['Наценка', ['markup']],
-  ['Конструктив', ['plinth', 'shelfGap', 'shelfBack', 'partBack', 'topBack', 'backMode', 'groove', 'doorGap', 'doorEdge', 'drawerHinge', 'drawerSideBack', 'drawerSlide', 'drawerH']],
+  ['Конструктив', ['plinth', 'plinthIn', 'shelfGap', 'shelfBack', 'partBack', 'topBack', 'backMode', 'groove', 'doorGap', 'doorEdge', 'drawerHinge', 'drawerSideBack', 'drawerSlide', 'drawerH']],
   ['Раскрой', ['edge2', 'grainAll', 'ldspFmt', 'kerf', 'trim', 'edgeComp', 'minRest', 'cutMode', 'cutDir']],
 ];
 
@@ -1743,17 +1743,18 @@ function drillPlan(s) {
   const top = flat('top', 'Крыша', 'Крыша', H, 'sides'), bot = flat('bot', 'Дно', 'Дно', PL + T, 'base');
   const plinth = (id, label, z) => panel({ id, name: 'Цоколь', label, w: Wi, h: PL, stage: 'base', view: 'вид спереди',
     O: [L0 + T, 0, z], U: [1, 0, 0], V: [0, 1, 0], N: [0, 0, 1] });
-  const plF = plinth('plF', 'Цоколь', D / 2);                    // цоколь один — спереди
+  const plF = plinth('plF', 'Цоколь', D / 2 - c.plinthIn);       // цоколь один — спереди, утоплен внутрь
+  const plU = c.plinthIn + T / 2;                                 // ось цоколя от переднего края
 
   for (const p of [sideL, sideR]) {
     pair(dT).forEach(u => { p.holes.push({ u, v: H - T / 2, k: 'cf' }, { u, v: PL + T / 2, k: 'cf' }); });
-    plV.forEach(v => p.holes.push({ u: T / 2, v, k: 'cf' }));
+    plV.forEach(v => p.holes.push({ u: plU, v, k: 'cf' }));
   }
   for (const p of [top, bot]) pair(dT).forEach(v => p.holes.push({ u: 0, v, k: 'ce', edge: 'l' }, { u: Wi, v, k: 'ce', edge: 'r' }));
   plV.forEach(v => plF.holes.push({ u: 0, v, k: 'ce', edge: 'l' }, { u: Wi, v, k: 'ce', edge: 'r' }));
   // дно к цоколю сверху — один конфирмат посередине
   plF.holes.push({ u: Math.round(Wi / 2), v: PL, k: 'ce', edge: 't' });
-  bot.holes.push({ u: Math.round(Wi / 2), v: T / 2, k: 'cf' });
+  bot.holes.push({ u: Math.round(Wi / 2), v: plU, k: 'cf' });
 
   // ---- перегородки: две стороны (A — к левому отделению, B — к правому) ----
   const paA = [], paB = [];
@@ -2666,7 +2667,7 @@ function create3D(container, { onSection } = {}) {
     PN(part(W - 2 * T, T, D, 0, H - T / 2, 0, bodyM, 'x'), 'Крыша', W - 2 * T, D - cs0.topBack);
     stg = 'base';
     PN(part(W - 2 * T, T, D, 0, PL + T / 2, 0, bodyM, 'x'), 'Дно', W - 2 * T, D - cs0.topBack);
-    PN(part(W - 2 * T, PL, T, 0, PL / 2, D / 2 - T / 2, bodyM, 'x'), 'Цоколь', W - 2 * T, PL);
+    PN(part(W - 2 * T, PL, T, 0, PL / 2, D / 2 - cs0.plinthIn - T / 2, bodyM, 'x'), 'Цоколь', W - 2 * T, PL);
     stg = 'back';
     PN(part(W - 4, H - PL - 2, 3, 0, PL + (H - PL) / 2, -D / 2 - 1.5, dvp), 'Задняя стенка', 0, 0);
 
@@ -4296,14 +4297,24 @@ function drillCards(a, r) {
   const cards = [], byA = {};
   for (const gp of drillGroups(a.plan)) {
     const p = gp.p, n = gp.items.length, no = partNo(r, a.idx, p.name, p.w, p.h).replace('№', '');
-    const d = { ...drillSvg(gp, p.label), cap: n > 1 && p.name === 'Перегородка' ? '' : p.view };
+    // если на детали и конфирматы, и полкодержатели — два отдельных вида
+    const isCf = h => h.k === 'cf' || h.k === 'ce', cfH = p.holes.filter(isCf), spH = p.holes.filter(h => !isCf(h));
+    let views;
+    if (cfH.length && (spH.length || p.lines.length)) {
+      const side = p.name === 'Боковина';     // конфирматы в боковине сверлят снаружи — рисунок зеркальный
+      views = [
+        { p: { ...p, holes: cfH, lines: [], flip: side ? !p.flip : p.flip }, cap: side ? 'КОНФИРМАТЫ — наружная сторона' : 'КОНФИРМАТЫ — в торцы сверху и снизу' },
+        { p: { ...p, holes: spH }, cap: 'ПОЛКОДЕРЖАТЕЛИ — ' + p.view },
+      ];
+    } else views = [{ p, cap: p.view }];
+    const ds = views.map(v => ({ ...drillSvg({ p: v.p, items: gp.items }, p.label), cap: v.cap }));
     const pb = /^paB/.test(p.id) ? byA['paA' + p.id.slice(3)] : null;
-    if (pb) { pb.svgs.push(d); continue; }
+    if (pb) { pb.svgs.push(...ds.map(d => ({ ...d, cap: 'ПОЛКОДЕРЖАТЕЛИ — ' + p.view }))); continue; }
     const same = gp.items.every(x => x.label === p.label);
     let title = p.name === 'Дверь' ? (n > 1 ? `Двери: ${gp.items.filter(x => x.hingeLeft).length} с петлями слева, ${gp.items.filter(x => !x.hingeLeft).length} справа` : p.label)
       : n > 1 && !same ? p.name : p.label.replace(/, сторона.*$/, '');
     const drawer = /^Ящик|Фасад ящика/.test(p.name);
-    const card = { no, title, qty: drawer ? 'на каждый ящик' : `${n} шт.`, loc: locSvg(a.s, a.plan, gp.items), svgs: [d] };
+    const card = { no, title, qty: drawer ? 'на каждый ящик' : `${n} шт.`, loc: locSvg(a.s, a.plan, gp.items), svgs: ds };
     if (/^paA/.test(p.id)) gp.items.forEach(x => (byA[x.id] = card));
     cards.push(card);
   }

@@ -3715,11 +3715,11 @@ function printHtml(html, title) {
 }
 const REP_TITLES = { sum: 'Смета', mat: 'Материалы', hw: 'Фурнитура', parts: 'Деталировка', prod: 'Задание на производство' };
 // кнопка «Печать» внутри каждой вкладки отчёта
-$('#v-reports').addEventListener('click', e => {
+$('#v-reports').addEventListener('click', async e => {
   const b = e.target.closest('[data-print]'); if (!b) return;
   const k = b.dataset.print, r = repData();
   renderReports(r);
-  if (k === 'prod') { printHtml(`<section class="ppage prep">${$('#prodBody').innerHTML || prodHtml(r)}</section>`, safeName('Производство ' + repNote())); return; }
+  if (k === 'prod') { await fillAsmImages(r).catch(() => {}); printHtml(`<section class="ppage prep">${$('#prodBody').innerHTML || prodHtml(r)}</section>`, safeName('Производство ' + repNote())); return; }
   const body = $('#rep-' + k).cloneNode(true);
   body.querySelectorAll('button, .repact').forEach(x => x.remove());
   printHtml(`<section class="ppage prep"><div class="phead"><div class="pbox"><div>Заказ №: <b>${viewing?.id ?? '________'}</b> &nbsp; от <b>${new Date().toLocaleDateString('ru-RU')}</b></div><div>Заказчик: ________________</div></div>
@@ -4243,9 +4243,9 @@ function frontSvg(a, r) {
 function drillSvg(gp, title) {
   const p = gp.p, w = p.w, h = p.h, fs = Math.max(26, Math.min(70, Math.max(w, h) * 0.03));
   const X = u => (p.flip ? w - u : u), Y = v => h - v;
-  const ml = fs * 3.4, mb = fs * 3.4, mt = fs * 1.8, mr = fs * 1.2;
+  const ml = fs * 3.4, mb = fs * 3.4, mt = fs * 1.8, mr = fs * 1.7;
   let o = `<svg viewBox="${-ml} ${-mt} ${w + ml + mr} ${h + mt + mb}" class="dsvg" role="img" aria-label="${esc(title)}"><rect x="0" y="0" width="${w}" height="${h}" fill="#f6f1e8" stroke="#3b332c" stroke-width="${fs * 0.08}"/>`;
-  const us = new Set(), vs = new Set(), add = (set, v) => set.add(Math.round(v * 10) / 10);
+  const us = new Set(), vs = new Set(), add = (set, v) => set.add(Math.round(v * 10) / 10), near = [];
   for (const l of p.lines) {
     o += `<line x1="${X(l.u0)}" y1="${Y(l.v)}" x2="${X(l.u1)}" y2="${Y(l.v)}" stroke="#777" stroke-width="${fs * 0.1}" stroke-dasharray="${fs * 0.4} ${fs * 0.25}"/><text x="${(X(l.u0) + X(l.u1)) / 2}" y="${Y(l.v) - fs * 0.3}" font-size="${fs * 0.7}" text-anchor="middle" fill="#555">направляющая, ${l.label}</text>`;
     add(us, l.u0); add(vs, l.v);
@@ -4259,7 +4259,7 @@ function drillSvg(gp, title) {
     else if (hl.k === 'cf') o += `<circle cx="${x}" cy="${y}" r="${Math.max(3.5, fs * 0.22)}" fill="#fff" stroke="${col}" stroke-width="${fs * 0.1}"/><circle cx="${x}" cy="${y}" r="${fs * 0.08}" fill="${col}"/>`;
     else if (hl.k === 'rh') o += `<rect x="${x - fs * 0.25}" y="${y - fs * 0.25}" width="${fs * 0.5}" height="${fs * 0.5}" fill="${col}"/>`;
     else o += `<circle cx="${x}" cy="${y}" r="${Math.max(2.5, fs * 0.17)}" fill="${col}"/>`;
-    add(us, hl.u); add(vs, hl.v);
+    if (hl.k === 'cf' || hl.k === 'ce') near.push({ x, y, edge: hl.edge }); else { add(us, hl.u); add(vs, hl.v); }
   }
   // размеры: снизу — от края u, слева — от низа v
   // близкие размеры разводим: подпись сдвигается, к точке ведёт выноска
@@ -4269,6 +4269,25 @@ function drillSvg(gp, title) {
   ux.forEach(([x, u], i) => { const lx = uxl[i]; o += `<polyline points="${x},${h} ${x},${h + tk * 0.5} ${lx},${h + tk}" fill="none" stroke="#3b332c" stroke-width="${sw}"/><text transform="translate(${lx + fs * 0.22} ${h + tk + fs * 0.15}) rotate(90)" font-size="${fs * 0.62}" fill="#3b332c">${mmS(u)}</text>`; });
   const vy = [...vs].map(v => [Y(v), v]).sort((a, b) => a[0] - b[0]), vyl = spread(vy.map(a => a[0]));
   vy.forEach(([y, v], i) => { const ly = vyl[i]; o += `<polyline points="0,${y} ${-tk * 0.5},${y} ${-tk},${ly}" fill="none" stroke="#3b332c" stroke-width="${sw}"/><text x="${-tk - fs * 0.15}" y="${ly + fs * 0.22}" font-size="${fs * 0.62}" text-anchor="end" fill="#3b332c">${mmS(v)}</text>`; });
+  // конфирматы: подпись у самого отверстия — расстояние до ближайшего края, стрелка показывает от какого
+  const placed = [], f = Math.max(fs * 0.6, Math.max(w, h) * 0.03);   // крупно: в PDF длинные детали сильно уменьшаются
+  for (const q of near) {
+    const L = q.x <= w - q.x, Tp = q.y <= h - q.y, dx = Math.min(q.x, w - q.x), dy = Math.min(q.y, h - q.y);
+    const vertEdge = q.edge === 'l' || q.edge === 'r', horEdge = q.edge === 't' || q.edge === 'b';
+    const ls = [!vertEdge && (L ? '←' + mmS(dx) : mmS(dx) + '→'), !horEdge && (Tp ? '↑' + mmS(dy) : '↓' + mmS(dy))].filter(Boolean);
+    const tw = Math.max(...ls.map(t => t.length)) * f * 0.6, lh = f * 1.02, bh = ls.length * lh;
+    // блок подписи растёт от ближайшего края внутрь детали; если занято — пробуем по другую сторону отверстия, потом сдвигаем
+    const top0 = horEdge ? (Tp ? 50 + f * 0.2 : h - 50 - bh - f * 0.1) : Tp ? q.y - f * 0.5 : q.y + f * 0.5 - bh;
+    const at = R => { const tx = vertEdge ? (L ? 50 + f * 0.3 : w - 50 - f * 0.3) : q.x + (R ? 1 : -1) * f * 0.45, x0 = R ? tx : tx - tw; return { R, tx, x0, x1: x0 + tw }; };
+    const hit = (c, t) => c.x0 < -ml * 0.2 || c.x1 > w + mr * 0.2 || placed.some(r => c.x0 < r.x1 && r.x0 < c.x1 && t < r.y1 && r.y0 < t + bh);
+    let c = at(L), top = top0;
+    if (hit(c, top) && !vertEdge && !hit(at(!L), top)) c = at(!L);
+    else while (hit(c, top) && Math.abs(top - top0) < h) top += (Tp ? 1 : -1) * f * 0.55;
+    const { tx, x0, x1 } = c;
+    placed.push({ x0, x1, y0: top, y1: top + bh });
+    if (Math.abs(top - top0) > 1) o += `<line x1="${q.x}" y1="${q.y}" x2="${c.R ? x0 : x1}" y2="${top + bh / 2}" stroke="#b3261e" stroke-width="${f * 0.05}"/>`;
+    o += `<text font-family="Arial, sans-serif" font-size="${f}" font-weight="700" fill="#b3261e" text-anchor="${c.R ? 'start' : 'end'}" stroke="#fff" stroke-width="${f * 0.22}" paint-order="stroke">${ls.map((t, i) => `<tspan x="${tx}" y="${top + f * 0.82 + i * lh}">${t}</tspan>`).join('')}</text>`;
+  }
   // ориентация: где перед, где петли, где низ, где лево и право
   const lab = (t, x, y, rot = 0, anchor = 'middle') => `<text transform="translate(${x} ${y}) rotate(${rot})" font-size="${fs * 0.72}" font-weight="700" fill="#e2541b" text-anchor="${anchor}">${t}</text>`;
   if (p.hingeEdge) o += lab('ПЕТЛИ', -fs * 2.7, h / 2, -90);

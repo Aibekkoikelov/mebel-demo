@@ -544,6 +544,20 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
 .ofcta{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:2fr 1fr;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:30}
 .ofcta .btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px}
 @media(min-width:760px){.ofcta{position:static;margin-top:18px;padding:0;border:0;background:none}}
+/* вид «Фото»: шкаф на фото места установки */
+.fig.isph{background:#1b1612}
+#figPhoto{position:absolute;object-fit:fill;border-radius:4px;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#figPhoto[hidden]{display:none}
+.fig.isph .fig3d{position:absolute;border-radius:4px;overflow:visible}
+.fig.isph .fig3d canvas{transform-origin:50% 50%;cursor:move;touch-action:none}
+.phempty{position:absolute;inset:auto 14px 14px;background:var(--bg);border-radius:14px;padding:14px;box-shadow:0 6px 24px #0005;display:grid;gap:6px;z-index:3}
+.phempty[hidden]{display:none}
+.phempty p{margin:0;color:var(--mut);font-size:14px}
+.phbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.phbar[hidden]{display:none}
+.phsize{display:flex;align-items:center;gap:6px;background:var(--pan);border-radius:12px;padding:4px 10px;flex:1 1 100%;min-height:40px}
+.phsize input{flex:1;accent-color:var(--acc)}
+.phsize span{font-weight:700;color:var(--mut)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -575,13 +589,16 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
   <div class="skhead">
     <div><h1 id="skTitle">Распашной шкаф</h1><p id="skSub"></p></div>
     <div class="figbar" role="toolbar" aria-label="Вид шкафа">
-      <div class="vseg" id="vseg"><button id="v3dBtn" aria-pressed="true">3D</button><button id="v2dBtn" aria-pressed="false">Чертёж</button></div>
+      <div class="vseg" id="vseg"><button id="v3dBtn" aria-pressed="true">3D</button><button id="vPhBtn" aria-pressed="false">Фото</button><button id="v2dBtn" aria-pressed="false">Чертёж</button></div>
       <button class="ficon" id="doorsBtn" aria-pressed="false" title="Показать или убрать двери"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M15 11v2"/></svg><span>Двери</span></button>
       <button class="ficon" id="thingsBtn" aria-pressed="true" hidden title="Показать или убрать вещи"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7a2 2 0 1 1 2-2M12 7v2l9 6v2H3v-2l9-6"/></svg><span>Вещи</span></button>
       <button class="ficon" id="unitBtn" title="Размеры в сантиметрах или миллиметрах"><b id="unitTxt">мм</b></button>
     </div>
   </div>
-  <div class="fig" id="fig"><div class="fig3d" id="fig3d" hidden></div><svg id="sk" role="img" aria-label="Эскиз шкафа с размерами"></svg></div>
+  <div class="fig" id="fig"><img id="figPhoto" alt="Фото места установки" hidden><div class="fig3d" id="fig3d" hidden></div>
+    <div class="phempty" id="phEmpty" hidden><b>Шкаф на фото места</b><p>Сфотографируйте стену, где будет стоять шкаф: прямо, с 2–3 метров, чтобы был виден пол.</p><button class="btn" data-phpick>Сделать или выбрать фото</button></div>
+    <input type="file" id="phFile" accept="image/*" hidden><svg id="sk" role="img" aria-label="Эскиз шкафа с размерами"></svg></div>
+  <div class="phbar" id="phBar" hidden><label class="phsize" title="Размер шкафа на фото"><span aria-hidden="true">−</span><input type="range" id="phSize" min="-160" max="160" step="1" value="0" aria-label="Размер шкафа на фото"><span aria-hidden="true">+</span></label><button class="btn sec sm" data-phpick>Другое фото</button><button class="btn sec sm" id="phReset">Сбросить</button><button class="btn sec sm" id="phDel" title="Убрать фото">Убрать</button></div>
   <p class="skhint" id="skHint">Нажмите на отделение на рисунке, чтобы выбрать, что в нём будет.</p>
 </section>
 
@@ -2062,7 +2079,7 @@ function slab(w, h, d, grain, off = 0) {
 }
 
 function create3D(container, { onSection } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -2074,7 +2091,9 @@ function create3D(container, { onSection } = {}) {
 
   const scene = new THREE.Scene();
   try { if (localStorage.getItem('mk.debug3d')) window.__scene = scene; } catch {}   // для отладки
-  scene.background = new THREE.Color('#d9d0c4');
+  const BG = new THREE.Color('#d9d0c4');
+  scene.background = BG;
+  let photo = false;   // режим «шкаф на фото клиента»: комнаты нет, фон прозрачный, камера прямо
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.55;
@@ -2120,13 +2139,14 @@ function create3D(container, { onSection } = {}) {
     color: '#1d140c', alphaMap: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
-  let roomDyn = null;
+  let roomDyn = null, sideSk = [], sideX = 0;   // плинтусы боковых стен: прячутся вместе со стеной, когда камера за ней
   // то, что зависит от размеров шкафа: плинтус до боковин, тени у пола и на стене
   function buildRoom(s) {
     if (roomDyn) { scene.remove(roomDyn); roomDyn.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== skirtM && o.material !== sideWallM) { o.material.alphaMap?.dispose(); o.material.dispose(); } }); }
     roomDyn = new THREE.Group();
     const W = s.W / 1000, H = s.H / 1000, D = s.D / 1000, wz = -D / 2 - 0.004;
     const sh = 0.08, st = 0.016, sx = W / 2 + 1.6, len = sx - W / 2;   // комната: по 1,6 м от шкафа до углов
+    sideSk = []; sideX = sx;
     [-1, 1].forEach(side => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(len, sh, st), skirtM);
       m.position.set(side * (W / 2 + len / 2), sh / 2, wz + st / 2);
@@ -2135,6 +2155,8 @@ function create3D(container, { onSection } = {}) {
       w.rotation.y = -side * Math.PI / 2; w.position.set(side * sx, 3, wz + SIDE_L / 2); w.receiveShadow = true;
       const k = new THREE.Mesh(new THREE.BoxGeometry(st, sh, SIDE_L), skirtM);
       k.position.set(side * (sx - st / 2), sh / 2, wz + SIDE_L / 2); k.receiveShadow = true;
+      m.userData.room = w.userData.room = k.userData.room = true;
+      k.userData.side = side; sideSk.push(k);
       roomDyn.add(w, k);
     });
     const fm = 0.22, floorSh = new THREE.Mesh(new THREE.PlaneGeometry(W + 2 * fm, D + 2 * fm), shadowMat(softShadowCanvas(W, D, fm, 0.55)));
@@ -2144,6 +2166,7 @@ function create3D(container, { onSection } = {}) {
     roomDyn.add(floorSh, wallSh);
     scene.add(roomDyn);
     decor.place(W, H, D, wz);
+    roomDyn.children.forEach(o => { if (o.userData.room) o.visible = !photo; });
   }
 
   const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
@@ -2520,7 +2543,7 @@ function create3D(container, { onSection } = {}) {
     const vf = THREE.MathUtils.degToRad(camera.fov);
     const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
     const dist = Math.max((H * 1.3) / 2 / Math.tan(vf / 2), (W * 1.35) / 2 / Math.tan(hf / 2)) + D * 1.2;
-    const dir = keepDir ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(Math.sin(0.42), 0.12, Math.cos(0.42)).normalize();
+    const dir = photo ? new THREE.Vector3(0, 0.06, 1).normalize() : keepDir ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(Math.sin(0.42), 0.12, Math.cos(0.42)).normalize();
     controls.target.copy(target);
     camera.position.copy(target).addScaledVector(dir, dist);
     controls.minDistance = dist * 0.45; controls.maxDistance = dist * 1.35;
@@ -2546,6 +2569,7 @@ function create3D(container, { onSection } = {}) {
       openT = ease(lin); movers.forEach(m => m.apply(openT)); moving = true;
     }
     if (!moving) lastTime = 0;
+    for (const k of sideSk) k.visible = !photo && k.userData.side * camera.position.x < sideX - 0.02;
     renderer.render(scene, camera);
     if (moving) request();
   }
@@ -2593,6 +2617,16 @@ function create3D(container, { onSection } = {}) {
       lastS = s;
       showSelection(s, sel, highlight);
       openTarget = open ? 1 : 0;
+      request();
+    },
+    setPhoto(on) {
+      if (on === photo) return;
+      photo = on;
+      scene.background = on ? null : BG;
+      floor.visible = wall.visible = decor.visible = !on;
+      roomDyn?.children.forEach(o => { if (o.userData.room) o.visible = !on; });
+      controls.enabled = !on;
+      if (lastS) fit(lastS, !on && !!lastDims);
       request();
     },
     snapshot() { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); },
@@ -2746,10 +2780,11 @@ function load3D() {
     .finally(() => { syncHead(); draw(); });
 }
 function draw() {
-  const use3d = viewMode === '3d' && v3state !== 'failed';
+  const use3d = (viewMode === '3d' || viewMode === 'photo') && v3state !== 'failed', usePh = use3d && viewMode === 'photo';
   $('#fig').classList.toggle('is3d', use3d);
   $('#fig3d').hidden = !use3d;
   $('#sk').style.display = use3d ? 'none' : '';
+  drawPhoto(usePh);
   if (use3d) {
     if (v3state === 'idle') load3D();
     if (v3) v3.update(S, { open: !showDoors, sel, highlight: !showDoors && step === 2 && adv && view === 'project', things: showThings });
@@ -2827,9 +2862,81 @@ $('#sk').addEventListener('click', e => {
   const h = e.target.closest('[data-sec]'); if (!h) return;
   pickSection(+h.dataset.sec);
 });
+/* ---------- вид «Фото»: шкаф поверх фото места установки ----------
+   Фото хранится только на этом устройстве (IndexedDB), у каждого шкафа заказа своё.
+   Положение и размер шкафа на фото — в долях фото, поэтому одинаковы на телефоне и компьютере. */
+const idb = (() => { let p; return () => p ||= new Promise((res, rej) => { const r = indexedDB.open('mebel', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); })();
+const idbDo = (mode, fn) => idb().then(db => new Promise(res => { const q = fn(db.transaction('photos', mode).objectStore('photos')); q.onsuccess = () => res(q.result ?? null); q.onerror = () => res(null); })).catch(() => null);
+const phGet = k => idbDo('readonly', st => st.get(k));
+const phPut = (k, v) => idbDo('readwrite', st => st.put(v, k));
+const phDelK = k => idbDo('readwrite', st => st.delete(k));
+const phKey = () => (curOrd && curItem && ordNow()) ? `${curOrd}:${curItem}` : 'free';
+let ph = null, phUrl = null, phLoaded = null, phSaveT = null, phRect = null;
+function setPh(r) {
+  if (phUrl) URL.revokeObjectURL(phUrl);
+  ph = r; phUrl = r ? URL.createObjectURL(r.blob) : null;
+  if (phUrl) $('#figPhoto').src = phUrl; else $('#figPhoto').removeAttribute('src');
+  draw();
+}
+async function phEnsure() {
+  const k = phKey(); if (k === phLoaded) return;
+  phLoaded = k; const r = await phGet(k);
+  if (phKey() === k) setPh(r);
+}
+const phSave = () => { clearTimeout(phSaveT); const k = phKey(), r = ph; phSaveT = setTimeout(() => r && phPut(k, r), 300); };
+function drawPhoto(on) {
+  if (on) phEnsure();
+  const has = on && !!ph, fig = $('#fig'), box = $('#fig3d'), cv = box.querySelector('canvas');
+  fig.classList.toggle('isph', has);
+  $('#figPhoto').hidden = !has; $('#phBar').hidden = !has; $('#phEmpty').hidden = !on || has;
+  v3?.setPhoto(has);
+  if (!has) { box.style.cssText = ''; if (cv) cv.style.transform = ''; phRect = null; return; }
+  // фото целиком в окне; 3D-холст ровно по фото
+  const fw = fig.clientWidth, fh = fig.clientHeight, sc = Math.min(fw / ph.w, fh / ph.h);
+  const w = ph.w * sc, h = ph.h * sc, l = (fw - w) / 2, t = (fh - h) / 2;
+  phRect = { w, h };
+  Object.assign($('#figPhoto').style, { left: l + 'px', top: t + 'px', width: w + 'px', height: h + 'px' });
+  box.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px;inset:auto`;
+  if (cv) cv.style.transform = `translate(${ph.x * w}px, ${ph.y * h}px) scale(${ph.k})`;
+  $('#phSize').value = Math.round(Math.log(ph.k) * 100);
+}
+new ResizeObserver(() => { if (viewMode === 'photo' && ph) drawPhoto(true); }).observe($('#fig'));
+document.addEventListener('click', e => { if (e.target.closest('[data-phpick]')) $('#phFile').click(); });
+$('#phFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const bmp = await createImageBitmap(f), sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+    const r = { blob, w: c.width, h: c.height, x: 0, y: 0.04, k: 0.9 };
+    phLoaded = phKey(); await phPut(phLoaded, r); setPh(r);
+  } catch { alert('Не получилось открыть фото. Попробуйте другое (JPG или PNG).'); }
+});
+$('#phSize').addEventListener('input', e => { if (!ph) return; ph.k = Math.exp(+e.target.value / 100); drawPhoto(true); phSave(); });
+$('#phReset').onclick = () => { if (!ph) return; Object.assign(ph, { x: 0, y: 0.04, k: 0.9 }); drawPhoto(true); phSave(); };
+$('#phDel').onclick = async () => { if (!ph || !confirm('Убрать фото у этого шкафа?')) return; await phDelK(phKey()); setPh(null); };
+// двигать шкаф пальцем/мышью, размер — двумя пальцами или колёсиком
+{
+  const pts = new Map(); let pinch = 0;
+  const box = $('#fig3d'), active = () => viewMode === 'photo' && ph && phRect;
+  box.addEventListener('pointerdown', e => { if (!active()) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  box.addEventListener('pointermove', e => {
+    if (!active() || !pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 1) { ph.x += (e.clientX - prev[0]) / phRect.w; ph.y += (e.clientY - prev[1]) / phRect.h; }
+    else if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) ph.k *= d / pinch; pinch = d; }
+    ph.k = Math.min(4, Math.max(0.2, ph.k)); ph.x = Math.min(0.7, Math.max(-0.7, ph.x)); ph.y = Math.min(0.7, Math.max(-0.7, ph.y));
+    drawPhoto(true); phSave();
+  });
+  const up = e => { pts.delete(e.pointerId); pinch = 0; };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  box.addEventListener('wheel', e => { if (!active()) return; e.preventDefault(); ph.k = Math.min(4, Math.max(0.2, ph.k * Math.exp(-e.deltaY * 0.0015))); drawPhoto(true); phSave(); }, { passive: false });
+}
 const setView = m => { viewMode = m; try { localStorage.setItem('mk.view', viewMode); } catch {} syncHead(); draw(); };
 $('#v3dBtn').onclick = () => setView('3d');
 $('#v2dBtn').onclick = () => setView('2d');
+$('#vPhBtn').onclick = () => setView('photo');
 $('#doorsBtn').onclick = () => { showDoors = !showDoors; syncHead(); draw(); };
 $('#thingsBtn').onclick = () => { showThings = !showThings; try { localStorage.setItem('mk.things', showThings ? '1' : '0'); } catch {} syncHead(); draw(); };
 $('#unitBtn').onclick = () => { unit = unit === 'cm' ? 'mm' : 'cm'; try { localStorage.setItem('mk.unit', unit); } catch {} renderStep(); update(); if (view === 'orders') renderOrders(); };
@@ -3102,14 +3209,14 @@ function syncHead() {
   $('#skTitle').textContent = S.type === 'coupe' ? 'Шкаф-купе' : 'Распашной шкаф';
   $('#skSub').textContent = `${du(S.W)} × ${du(S.H)} × ${du(S.D)} ${U()} · отделений: ${g.n}`;
   $('#unitTxt').textContent = unit === 'cm' ? 'см' : 'мм';
-  const is3d = viewMode === '3d' && v3state !== 'failed';
-  $('#vseg').hidden = v3state === 'failed';
-  $('#v3dBtn').setAttribute('aria-pressed', is3d); $('#v2dBtn').setAttribute('aria-pressed', !is3d);
+  const ok3d = v3state !== 'failed', is3d = ok3d && viewMode !== '2d', isPh = ok3d && viewMode === 'photo';
+  $('#vseg').hidden = !ok3d;
+  $('#v3dBtn').setAttribute('aria-pressed', is3d && !isPh); $('#vPhBtn').setAttribute('aria-pressed', isPh); $('#v2dBtn').setAttribute('aria-pressed', !is3d);
   $('#doorsBtn').setAttribute('aria-pressed', showDoors);
   $('#thingsBtn').hidden = !is3d;
   $('#thingsBtn').setAttribute('aria-pressed', showThings);
-  $('#skHint').style.display = showDoors || !adv ? 'none' : '';
-  $('#skHint').textContent = is3d ? 'Крутите шкаф пальцем. Нажмите на отделение, чтобы выбрать, что в нём будет.' : 'Нажмите на отделение на рисунке, чтобы выбрать, что в нём будет.';
+  $('#skHint').style.display = (showDoors || !adv) && !(isPh && ph) ? 'none' : '';
+  $('#skHint').textContent = isPh && ph ? 'Двигайте шкаф пальцем, чтобы поставить его к стене. Размер — ползунком, двумя пальцами или колёсиком мыши.' : is3d ? 'Крутите шкаф пальцем. Нажмите на отделение, чтобы выбрать, что в нём будет.' : 'Нажмите на отделение на рисунке, чтобы выбрать, что в нём будет.';
   $('#viewBanner').innerHTML = viewing ? `<div class="banner"><span>Заказ №${viewing.id}: эскиз и деталировка по вашим ценам</span><button id="stopView">Вернуться к своему проекту</button></div>` : '';
 }
 $('#viewBanner').addEventListener('click', e => { if (e.target.id === 'stopView') stopViewing(); });

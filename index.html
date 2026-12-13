@@ -4229,7 +4229,7 @@ function frontSvg(a, r) {
     const free = x.shelves.find(e => !e.onBlock);
     if (free) bubs += bub(no('Полка', sc.w - construct().shelfGap, pl.sd), sc.x + sc.w * 0.72, y0 + free.y + T / 2);
     // ширина отделения в свету
-    o += `<line x1="${sc.x}" y1="${-fs * 1.3}" x2="${sc.x + sc.w}" y2="${-fs * 1.3}" stroke="#3b332c" stroke-width="${fs * 0.06}"/>` + txt(mmS(sc.w), sc.x + sc.w / 2, H + fs * 1.6, '#1a1410', 'middle', 0.95, 800);
+    o += `<line x1="${sc.x}" y1="${-fs * 1.3}" x2="${sc.x + sc.w}" y2="${-fs * 1.3}" stroke="#3b332c" stroke-width="${fs * 0.06}"/>` + txt(Math.round(sc.w), sc.x + sc.w / 2, H + fs * 1.6, '#1a1410', 'middle', 0.95, 800);
   });
   // общие размеры
   o += `<line x1="0" y1="${-fs * 3.2}" x2="${W}" y2="${-fs * 3.2}" stroke="#3b332c" stroke-width="${fs * 0.06}"/>` + txt(W, W / 2, H + fs * 3.5, '#1a1410', 'middle', 1.1, 800);
@@ -4243,8 +4243,7 @@ function frontSvg(a, r) {
 function drillSvg(gp, title) {
   const p = gp.p, w = p.w, h = p.h, fs = Math.max(26, Math.min(70, Math.max(w, h) * 0.03));
   const X = u => (p.flip ? w - u : u), Y = v => h - v;
-  const ml = fs * 3.4, mb = fs * 3.4, mt = fs * 1.8, mr = fs * 1.7;
-  let o = `<svg viewBox="${-ml} ${-mt} ${w + ml + mr} ${h + mt + mb}" class="dsvg" role="img" aria-label="${esc(title)}"><rect x="0" y="0" width="${w}" height="${h}" fill="#f6f1e8" stroke="#3b332c" stroke-width="${fs * 0.08}"/>`;
+  let o = `<rect x="0" y="0" width="${w}" height="${h}" fill="#f6f1e8" stroke="#3b332c" stroke-width="${fs * 0.08}"/>`;
   const us = new Set(), vs = new Set(), add = (set, v) => set.add(Math.round(v * 10) / 10), near = [];
   for (const l of p.lines) {
     o += `<line x1="${X(l.u0)}" y1="${Y(l.v)}" x2="${X(l.u1)}" y2="${Y(l.v)}" stroke="#777" stroke-width="${fs * 0.1}" stroke-dasharray="${fs * 0.4} ${fs * 0.25}"/><text x="${(X(l.u0) + X(l.u1)) / 2}" y="${Y(l.v) - fs * 0.3}" font-size="${fs * 0.7}" text-anchor="middle" fill="#555">направляющая, ${l.label}</text>`;
@@ -4261,42 +4260,35 @@ function drillSvg(gp, title) {
     else o += `<circle cx="${x}" cy="${y}" r="${Math.max(2.5, fs * 0.17)}" fill="${col}"/>`;
     if (hl.k === 'cf' || hl.k === 'ce') near.push({ x, y, edge: hl.edge }); else { add(us, hl.u); add(vs, hl.v); }
   }
-  // размеры: снизу — от края u, слева — от низа v
-  // близкие размеры разводим: подпись сдвигается, к точке ведёт выноска
-  const tk = fs * 0.4, gap = fs * 0.72, sw = fs * 0.05;
-  const spread = pos => { const out = []; pos.forEach((q, i) => out.push(i && q < out[i - 1] + gap ? out[i - 1] + gap : q)); return out; };
-  const ux = [...us].map(u => [X(u), u]).sort((a, b) => a[0] - b[0]), uxl = spread(ux.map(a => a[0]));
-  ux.forEach(([x, u], i) => { const lx = uxl[i]; o += `<polyline points="${x},${h} ${x},${h + tk * 0.5} ${lx},${h + tk}" fill="none" stroke="#3b332c" stroke-width="${sw}"/><text transform="translate(${lx + fs * 0.22} ${h + tk + fs * 0.15}) rotate(90)" font-size="${fs * 0.62}" fill="#3b332c">${mmS(u)}</text>`; });
-  const vy = [...vs].map(v => [Y(v), v]).sort((a, b) => a[0] - b[0]), vyl = spread(vy.map(a => a[0]));
-  vy.forEach(([y, v], i) => { const ly = vyl[i]; o += `<polyline points="0,${y} ${-tk * 0.5},${y} ${-tk},${ly}" fill="none" stroke="#3b332c" stroke-width="${sw}"/><text x="${-tk - fs * 0.15}" y="${ly + fs * 0.22}" font-size="${fs * 0.62}" text-anchor="end" fill="#3b332c">${mmS(v)}</text>`; });
-  // конфирматы: подпись у самого отверстия — расстояние до ближайшего края, стрелка показывает от какого
-  const placed = [], f = Math.max(fs * 0.6, Math.max(w, h) * 0.03);   // крупно: в PDF длинные детали сильно уменьшаются
+  // размеры по краям детали (как на чертеже), только целые мм.
+  // полкодержатели и пр.: снизу — от переднего края, слева — от низа; конфирматы — от ближайшего края, на ближайшей стороне
+  const R = v => Math.round(v), DM = { b: new Map(), t: new Map(), l: new Map(), r: new Map() };
+  const put = (e, pos, val) => DM[e].set(Math.round(pos * 10) / 10, R(val));
+  us.forEach(u => put('b', X(u), u)); vs.forEach(v => put('l', Y(v), v));
   for (const q of near) {
-    const L = q.x <= w - q.x, Tp = q.y <= h - q.y, dx = Math.min(q.x, w - q.x), dy = Math.min(q.y, h - q.y);
-    const vertEdge = q.edge === 'l' || q.edge === 'r', horEdge = q.edge === 't' || q.edge === 'b';
-    const ls = [!vertEdge && (L ? '←' + mmS(dx) : mmS(dx) + '→'), !horEdge && (Tp ? '↑' + mmS(dy) : '↓' + mmS(dy))].filter(Boolean);
-    const tw = Math.max(...ls.map(t => t.length)) * f * 0.6, lh = f * 1.02, bh = ls.length * lh;
-    // блок подписи растёт от ближайшего края внутрь детали; если занято — пробуем по другую сторону отверстия, потом сдвигаем
-    const top0 = horEdge ? (Tp ? 50 + f * 0.2 : h - 50 - bh - f * 0.1) : Tp ? q.y - f * 0.5 : q.y + f * 0.5 - bh;
-    const at = R => { const tx = vertEdge ? (L ? 50 + f * 0.3 : w - 50 - f * 0.3) : q.x + (R ? 1 : -1) * f * 0.45, x0 = R ? tx : tx - tw; return { R, tx, x0, x1: x0 + tw }; };
-    const hit = (c, t) => c.x0 < -ml * 0.2 || c.x1 > w + mr * 0.2 || placed.some(r => c.x0 < r.x1 && r.x0 < c.x1 && t < r.y1 && r.y0 < t + bh);
-    let c = at(L), top = top0;
-    if (hit(c, top) && !vertEdge && !hit(at(!L), top)) c = at(!L);
-    else while (hit(c, top) && Math.abs(top - top0) < h) top += (Tp ? 1 : -1) * f * 0.55;
-    const { tx, x0, x1 } = c;
-    placed.push({ x0, x1, y0: top, y1: top + bh });
-    if (Math.abs(top - top0) > 1) o += `<line x1="${q.x}" y1="${q.y}" x2="${c.R ? x0 : x1}" y2="${top + bh / 2}" stroke="#b3261e" stroke-width="${f * 0.05}"/>`;
-    o += `<text font-family="Arial, sans-serif" font-size="${f}" font-weight="700" fill="#b3261e" text-anchor="${c.R ? 'start' : 'end'}" stroke="#fff" stroke-width="${f * 0.22}" paint-order="stroke">${ls.map((t, i) => `<tspan x="${tx}" y="${top + f * 0.82 + i * lh}">${t}</tspan>`).join('')}</text>`;
+    const L = q.x <= w - q.x, Tp = q.y <= h - q.y;
+    if (q.edge !== 'l' && q.edge !== 'r') put(Tp ? 't' : 'b', q.x, Math.min(q.x, w - q.x));
+    if (q.edge !== 't' && q.edge !== 'b') put(L ? 'l' : 'r', q.y, Math.min(q.y, h - q.y));
   }
+  const dz = fs * 0.78, tk = fs * 0.5, gap = dz * 1.12, sw = fs * 0.05, ink = '#3b332c';
+  const spread = pos => { const out = []; pos.forEach((q, i) => out.push(i && q < out[i - 1] + gap ? out[i - 1] + gap : q)); return out; };
+  const T_ = (x, y, rot, anchor, t) => `<text transform="translate(${x} ${y}) rotate(${rot})" font-family="Arial, sans-serif" font-size="${dz}" font-weight="700" fill="${ink}" text-anchor="${anchor}">${t}</text>`;
+  const side = (e, draw) => { const a = [...DM[e]].sort((p1, p2) => p1[0] - p2[0]), sp = spread(a.map(z => z[0])); a.forEach(([pos, val], i) => (o += draw(pos, sp[i], val))); };
+  side('b', (x, lx, v) => `<polyline points="${x},${h} ${x},${h + tk * 0.5} ${lx},${h + tk}" fill="none" stroke="${ink}" stroke-width="${sw}"/>` + T_(lx + dz * 0.35, h + tk + dz * 0.15, 90, 'start', v));
+  side('t', (x, lx, v) => `<polyline points="${x},0 ${x},${-tk * 0.5} ${lx},${-tk}" fill="none" stroke="${ink}" stroke-width="${sw}"/>` + T_(lx + dz * 0.35, -tk - dz * 0.15, -90, 'start', v));
+  side('l', (y, ly, v) => `<polyline points="0,${y} ${-tk * 0.5},${y} ${-tk},${ly}" fill="none" stroke="${ink}" stroke-width="${sw}"/>` + T_(-tk - dz * 0.15, ly + dz * 0.35, 0, 'end', v));
+  side('r', (y, ly, v) => `<polyline points="${w},${y} ${w + tk * 0.5},${y} ${w + tk},${ly}" fill="none" stroke="${ink}" stroke-width="${sw}"/>` + T_(w + tk + dz * 0.15, ly + dz * 0.35, 0, 'start', v));
+  const room = e => (DM[e].size ? tk + dz * 2.4 : 0);
+  const ml = fs * 1.2 + Math.max(room('l'), fs * 1.6), mr = fs * 1.2 + Math.max(room('r'), fs * 0.6), mt = fs * 1.4 + room('t'), mb = fs * 1.4 + Math.max(room('b'), fs * 0.6);
   // ориентация: где перед, где петли, где низ, где лево и право
-  const lab = (t, x, y, rot = 0, anchor = 'middle') => `<text transform="translate(${x} ${y}) rotate(${rot})" font-size="${fs * 0.72}" font-weight="700" fill="#e2541b" text-anchor="${anchor}">${t}</text>`;
-  if (p.hingeEdge) o += lab('ПЕТЛИ', -fs * 2.7, h / 2, -90);
-  else if (p.U?.[2] === -1) o += p.flip ? lab('ПЕРЕД', w + fs * 0.75, h / 2, 90) : lab('ПЕРЕД', -fs * 2.7, h / 2, -90);
-  else if (p.V?.[2] === -1) o += lab('ПЕРЕД ▼', w / 2, h + mb - fs * 0.4);
-  if (!p.V || p.V[1] === 1) o += lab('НИЗ ▼', w / 2, h + mb - fs * 0.4);
-  if (p.U?.[0] === 1 && !p.hingeEdge) o += lab('◀ ЛЕВО', 0, -fs * 0.5, 0, 'start') + lab('ПРАВО ▶', w, -fs * 0.5, 0, 'end');
-  o += `<text x="${w / 2}" y="${-fs * 0.5}" font-size="${fs * 0.7}" text-anchor="middle" fill="#3b332c">${mmS(w)} × ${mmS(h)}</text>`;
-  return { svg: o + '</svg>', vw: w + ml + mr, vh: h + mt + mb };
+  const lab = (t, x, y, rot = 0, anchor = 'middle') => `<text transform="translate(${x} ${y}) rotate(${rot})" font-family="Arial, sans-serif" font-size="${fs * 0.72}" font-weight="700" fill="#e2541b" text-anchor="${anchor}">${t}</text>`;
+  if (p.hingeEdge) o += lab('ПЕТЛИ', -ml + fs * 0.7, h / 2, -90);
+  else if (p.U?.[2] === -1) o += p.flip ? lab('ПЕРЕД', w + mr - fs * 0.5, h / 2, 90) : lab('ПЕРЕД', -ml + fs * 0.7, h / 2, -90);
+  else if (p.V?.[2] === -1) o += lab('ПЕРЕД ▼', w / 2, h + mb - fs * 0.3);
+  if (!p.V || p.V[1] === 1) o += lab('НИЗ ▼', w / 2, h + mb - fs * 0.3);
+  if (p.U?.[0] === 1 && !p.hingeEdge) o += lab('◀ ЛЕВО', 0, -mt + fs * 0.75, 0, 'start') + lab('ПРАВО ▶', w, -mt + fs * 0.75, 0, 'end');
+  o += `<text x="${w / 2}" y="${-mt + fs * 0.75}" font-family="Arial, sans-serif" font-size="${fs * 0.7}" text-anchor="middle" fill="${ink}">${R(w)} × ${R(h)}</text>`;
+  return { svg: `<svg viewBox="${-ml} ${-mt} ${w + ml + mr} ${h + mt + mb}" class="dsvg" role="img" aria-label="${esc(title)}">` + o + '</svg>', vw: w + ml + mr, vh: h + mt + mb };
 }
 // мини-схема шкафа (вид спереди): где эта деталь — выделена оранжевым
 function locSvg(s, plan, hi) {

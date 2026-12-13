@@ -416,6 +416,52 @@ a.wbig{display:flex;justify-content:center;align-items:center;text-decoration:no
 .mlist a,.mlist button{display:grid;gap:2px;text-align:left;text-decoration:none;color:var(--ink);background:var(--pan);border:0;border-radius:14px;padding:14px 16px;font:inherit;min-height:60px}
 .mlist small{color:var(--mut);font-size:14px}
 #steps{scroll-margin-top:8px}
+/* этап заказа */
+.sbar{display:grid;gap:5px;margin:4px 0 2px;--sc:var(--mut)}
+.sbar.st-new{--sc:light-dark(#6f6458,#cfc4b8)}
+.sbar.st-measure{--sc:light-dark(#1d4ed8,#93c5fd)}
+.sbar.st-agreed{--sc:var(--acc)}
+.sbar.st-prod{--sc:light-dark(#7e22ce,#d8b4fe)}
+.sbar.st-done{--sc:var(--ok)}
+.sseg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.sseg i{height:6px;border-radius:3px;background:var(--line)}
+.sseg i.on{background:var(--sc)}
+.stxt{font-size:14px;color:var(--mut)}
+.stxt b{color:var(--sc)}
+.ocard.cur{border-color:var(--line)}
+#ordView .sbar{margin:0 0 10px;max-width:420px}
+/* дела по заказу */
+.tasks{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.task{display:flex;align-items:center;gap:8px;background:var(--pan);border-radius:12px;padding:4px 10px;min-height:50px}
+.task label{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;min-height:44px}
+.task input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok);flex:none}
+.task small{color:var(--mut);margin-left:auto;font-size:13px}
+.task.ok span{color:var(--ok);font-weight:600}
+.tamt{width:120px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;font-size:16px;background:var(--bg);color:var(--ink)}
+.opay{flex-basis:100%;text-align:right;color:var(--ink)!important;font-weight:600}
+.todo{align-items:center}
+.tlbl{font-size:14px;color:var(--mut);margin-right:2px}
+.todo button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.tmini{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mut)}
+.tmini .ok{color:var(--ok);font-weight:600}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:4px}
+.filters[hidden]{display:none}
+.filters select{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;font-size:15px;font-weight:600;background:var(--bg);color:var(--ink);min-width:0}
+.filters select.on{border-color:var(--acc);color:var(--acc)}
+.ocard.cur{outline:0}
+.sbar.st-paid{--sc:light-dark(#0f766e,#5eead4)}
+.tag.st-paid{background:color-mix(in srgb,#14b8a6 18%,var(--bg));color:light-dark(#0f766e,#5eead4)}
+.inst{font-size:14px;color:var(--mut)}
+.inst b{color:var(--ink)}
+.inst.soon b{color:var(--acc)}
+.inst.late b{color:light-dark(#b42318,#ff8a80)}
+.inst.ok b{color:var(--ok)}
+.instbox{display:flex;flex-wrap:wrap;align-items:end;gap:8px 14px;background:var(--pan);border-radius:14px;padding:10px 12px;margin:4px 0 6px}
+.instbox label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.instbox input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+.instbox .inst{padding-bottom:12px}
+.task{flex-wrap:wrap}
+@media(max-width:600px){.tamt{flex:1 1 100%;width:auto;margin:0 0 8px 32px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -469,7 +515,10 @@ a.wbig{display:flex;justify-content:center;align-items:center;text-decoration:no
     <div class="row w"><button class="btn">Создать</button><button type="button" class="btn sec" id="newOrdCancel">Отмена</button></div>
   </form>
   <input class="search" id="cliQ" type="search" placeholder="Поиск по имени или телефону" aria-label="Поиск заказа">
-  <div class="chips" id="cliStages"></div>
+  <div class="filters" id="cliFilters" hidden>
+    <select id="cliStage" aria-label="Этап заказа"></select>
+    <select id="cliTodo" aria-label="Что нужно сделать"></select>
+  </div>
   <div id="cliList" class="olist"></div>
 </section>
 
@@ -3533,8 +3582,10 @@ const TABS = {
 };
 const VIEWS = ['clients', 'order', 'gallery', 'project', 'calc', 'reports', 'orders', 'prices', 'more'];
 // у компании часть экранов открывается не из меню, а из заказа или из «Ещё»
-const allowed = () => isCo() ? ['clients', 'order', 'gallery', 'project', 'reports', 'orders', 'prices', 'more'] : TABS.client.map(t => t[0]);
-const tabOf = v => !isCo() ? v : v === 'order' ? 'clients' : v === 'gallery' ? (ordNow() ? 'clients' : 'more') : ['orders', 'prices'].includes(v) ? 'more' : v;
+const allowed = () => isCo() ? ['clients', 'order', 'pick', 'gallery', 'project', 'reports', 'orders', 'prices', 'more'] : TABS.client.map(t => t[0]);
+// pick — выбор мебели для заказа клиента (из заказа), gallery — библиотека мастера без клиента (из «Ещё»)
+const tabOf = v => !isCo() ? v : ['order', 'pick'].includes(v) ? 'clients' : ['gallery', 'orders', 'prices'].includes(v) ? 'more' : v;
+const isPick = () => view === 'pick' && !!ordNow();
 function renderTabs() {
   $('#tabs').innerHTML = TABS[isCo() ? 'company' : 'client'].map(([id, n]) => `<a href="#${id}"${id === tabOf(view) ? ' aria-current="page"' : ''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id]}</svg><span>${n}</span></a>`).join('');
   $('#modeChip').textContent = isCo() ? 'Компания' : 'Заказчик';
@@ -3551,15 +3602,15 @@ function route() {
   view = ok.includes(h) ? h : ok[0];
   if (h !== view) history.replaceState(null, '', '#' + view);
   renderTabs();
-  VIEWS.forEach(v => $('#v-' + v).classList.toggle('on', v === view));
-  $('#main').classList.toggle('full', ['clients', 'order', 'gallery', 'reports', 'orders', 'prices', 'more'].includes(view));
+  VIEWS.forEach(v => $('#v-' + v).classList.toggle('on', v === view || (v === 'gallery' && view === 'pick')));
+  $('#main').classList.toggle('full', ['clients', 'order', 'pick', 'gallery', 'reports', 'orders', 'prices', 'more'].includes(view));
   renderOrdBar();
   if (view === 'clients') renderClients();
   if (view === 'order') renderOrder();
   $('#main').dataset.view = view;
   if (view === 'calc') { showDoors = false; renderCalc(); }
   if (view === 'reports') { showDoors = false; renderReports(); }
-  if (view === 'gallery') renderGallery();
+  if (view === 'gallery' || view === 'pick') renderGallery();
   if (view === 'orders') renderOrders();
   if (view === 'prices') renderPrices();
   update();
@@ -3603,11 +3654,11 @@ function projCard(id, n, sub, p, extra = '') {
   const s = normalizeProject(p);
   return `<article class="gcard"><button class="gpic" data-open="${id}" aria-label="Открыть ${esc(n)}">${miniSvg(s)}</button>
     <div class="gtext"><b>${esc(n)}</b><small>${esc(sub)}</small><small>${s.W}×${s.H}×${s.D} мм · ${esc(col(s.facade).n)}</small><span class="gprice" data-price="${id}">считаю цену…</span></div>
-    <div class="row"><button class="btn ${ordNow() ? '' : 'sec'}" data-open="${id}">${ordNow() ? '+ В заказ' : 'Открыть'}</button>${extra}</div></article>`;
+    <div class="row"><button class="btn ${isPick() ? '' : 'sec'}" data-open="${id}">${isPick() ? '+ В заказ' : 'Открыть'}</button>${extra}</div></article>`;
 }
 let priceJobs = 0;
 function renderGallery() {
-  const list = mine(), o = ordNow();
+  const list = mine(), o = isPick() ? ordNow() : null;
   $('#galTitle').textContent = o ? 'Что добавить в заказ?' : 'Проекты';
   $('#galLead').textContent = o ? `Клиент: ${o.client}. Выберите готовое решение и подгоните размеры или соберите с нуля.` : 'Готовые решения и ваши сохранённые проекты.';
   $('#newProj').textContent = o ? '+ Собрать с нуля' : '+ Новый проект с нуля';
@@ -3638,17 +3689,44 @@ $('#v-gallery').addEventListener('click', e => {
 });
 function openProject(p, fresh) {
   if (viewing) { viewing = null; }
-  const o = ordNow();
-  if (o) addItem(p);                                   // идёт заказ клиента — это новое изделие в нём
-  else S = normalizeProject(clone(p));
+  if (isPick() || (view === 'order' && ordNow())) addItem(p);   // выбор для заказа — новое изделие клиента
+  else {                                               // библиотека мастера: проект сам по себе, без клиента
+    if (ordNow()) { save(); curOrd = null; curItem = null; saveOrders(); }
+    S = normalizeProject(clone(p));
+  }
   adv = true; step = fresh ? 0 : 1; sel = 0; showDoors = false;
   save(); renderStep(); location.hash = 'project';
 }
 
 /* ================= заказы клиентов компании ================= */
 // Мастер работает от заказа: клиент → его мебель → предложение клиенту → производство.
-const STAGES = [['new', 'Новый'], ['measure', 'Замер'], ['agreed', 'Согласован'], ['prod', 'В производстве'], ['done', 'Готов']];
+const STAGES = [['new', 'Новый'], ['measure', 'Замер'], ['agreed', 'Согласован'], ['paid', 'Оплачено'], ['prod', 'В производстве'], ['done', 'Готов']];
+const stageIdx = id => Math.max(0, STAGES.findIndex(x => x[0] === (id || 'new')));
+const isPaid = o => stageIdx(o.stage) >= stageIdx('paid') || taskDone(o, 'prepay');
+// Дата установки: сколько дней осталось. ISO-дата из поля <input type="date">.
+function instInfo(o) {
+  if (!o.install) return null;
+  const d = new Date(o.install + 'T00:00:00'), t = new Date(); t.setHours(0, 0, 0, 0);
+  const n = Math.round((d - t) / 864e5), date = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  if (o.stage === 'done') return { date, txt: 'установлено', cls: 'ok' };
+  if (n < 0) return { date, txt: `просрочено на ${-n} ${plural(-n, 'день', 'дня', 'дней')}`, cls: 'late' };
+  if (n === 0) return { date, txt: 'сегодня', cls: 'soon' };
+  if (n === 1) return { date, txt: 'завтра', cls: 'soon' };
+  return { date, txt: `через ${n} ${plural(n, 'день', 'дня', 'дней')}`, cls: n <= 3 ? 'soon' : '' };
+}
+const instLine = o => { const i = instInfo(o); return i ? `<span class="inst ${i.cls}">Установка ${i.date} · <b>${i.txt}</b></span>` : ''; };
 const stageName = id => (STAGES.find(x => x[0] === id) || STAGES[0])[1];
+// Дела по заказу идут параллельно этапам: отмечаются галочкой с датой.
+const TASKS = [['prepay', 'Предоплата получена'], ['hw', 'Фурнитура куплена'], ['saw', 'Отправлено на распил'], ['sawok', 'Распил получен'], ['install', 'Собрано и установлено'], ['paid', 'Оплачено полностью']];
+// «Нужно сделать»: заказы, где дело ещё не отмечено. Считаем только согласованные и дальше.
+const TODOS = [['prepay', 'Без предоплаты', ['agreed']], ['hw', 'Фурнитура не куплена', ['paid', 'prod']], ['saw', 'Не отправлено на распил', ['paid', 'prod']], ['install', 'Без даты установки', ['paid', 'prod']], ['paid', 'Не оплачено полностью', ['paid', 'prod', 'done']]];
+const taskDone = (o, k) => !!o.tasks?.[k];
+const needs = (o, t) => t[2].includes(o.stage || 'new') && (t[0] === 'install' ? !o.install : !taskDone(o, t[0]));
+// полоска этапов: закрашено до текущего, подпись «Этап 2 из 5: Замер»
+function stageBar(id = 'new') {
+  const k = Math.max(0, STAGES.findIndex(x => x[0] === id));
+  return `<span class="sbar st-${STAGES[k][0]}"><span class="sseg" style="grid-template-columns:repeat(${STAGES.length},1fr)">${STAGES.map((_, i) => `<i class="${i <= k ? 'on' : ''}"></i>`).join('')}</span><span class="stxt">Этап ${k + 1} из ${STAGES.length}: <b>${STAGES[k][1]}</b></span></span>`;
+}
 // номер для звонка и WhatsApp: 0700 123 456 → 996700123456
 const phoneDigits = ph => { let d = String(ph || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '996' + d.slice(1); return d; };
 const contactBtns = o => o.phone ? `<a class="btn sec sm" href="tel:+${phoneDigits(o.phone)}">Позвонить</a><a class="btn sec sm" href="https://wa.me/${phoneDigits(o.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : '';
@@ -3688,15 +3766,15 @@ function openOrder(id, to = 'order') {
   saveOrders(); adv = true; renderStep();
   go(to);
 }
-function closeOrder() { save(); curOrd = null; curItem = null; saveOrders(); renderOrdBar(); update(); if (view === 'gallery') renderGallery(); }
+function closeOrder() { save(); curOrd = null; curItem = null; saveOrders(); renderOrdBar(); update(); if (view === 'gallery' || view === 'pick') renderGallery(); }
 
 // Полоска над конструктором, отчётами и проектами: чей это заказ и возврат в него одним нажатием
 function renderOrdBar() {
   const bar = $('#ordBar'); if (!bar) return;
-  if (!isCo() || viewing || !['gallery', 'project', 'reports'].includes(view)) { bar.hidden = true; return; }
+  if (!isCo() || viewing || !['pick', 'project', 'reports'].includes(view)) { bar.hidden = true; return; }
   const o = ordNow(), it = itemNow();
   if (!o) {
-    bar.hidden = view === 'gallery';
+    bar.hidden = view === 'pick';
     bar.innerHTML = `<div class="obar"><span class="ocl">Проект без клиента</span><button class="linkbtn" data-onew>Записать на клиента</button></div>`;
     return;
   }
@@ -3715,7 +3793,7 @@ $('#ordBar').addEventListener('click', e => {
 });
 
 /* ---------- список заказов ---------- */
-let cliStage = 'all', cliQ = '', newOpen = false, attachCur = false, ordJobs = 0;
+let cliTodo = '', cliStage = 'all', cliQ = '', newOpen = false, attachCur = false, ordJobs = 0;
 function openNewOrd(attach = false) {
   newOpen = true; attachCur = attach;
   $('#newOrdTitle').textContent = attach ? 'Записать текущий проект на клиента' : 'Новый заказ';
@@ -3724,18 +3802,26 @@ function renderClients() {
   $('#newOrd').hidden = !newOpen; $('#newOrdBtn').hidden = newOpen;
   if (newOpen) setTimeout(() => $('#noClient').focus(), 30);
   const cnt = id => orders.filter(o => (o.stage || 'new') === id).length;
-  $('#cliStages').innerHTML = orders.length ? [['all', 'Все', orders.length], ...STAGES.map(([id, n]) => [id, n, cnt(id)]).filter(x => x[2])]
-    .map(([id, n, c]) => `<button data-stage="${id}" aria-pressed="${cliStage === id}">${n} · ${c}</button>`).join('') : '';
+  // фильтры — два выпадающих списка в одну строку, чтобы не занимать экран
+  $('#cliFilters').hidden = !orders.length;
+  $('#cliStage').innerHTML = [['all', 'Все этапы', orders.length], ...STAGES.map(([id, n]) => [id, n, cnt(id)])]
+    .map(([id, n, c]) => `<option value="${id}"${cliStage === id ? ' selected' : ''}${c || id === 'all' ? '' : ' disabled'}>${n} · ${c}</option>`).join('');
+  $('#cliTodo').innerHTML = `<option value="">Нужно сделать: всё</option>` + TODOS.map(t => { const n = orders.filter(o => needs(o, t)).length; return `<option value="${t[0]}"${cliTodo === t[0] ? ' selected' : ''}>${t[1]} · ${n}</option>`; }).join('');
+  $('#cliStage').classList.toggle('on', cliStage !== 'all'); $('#cliTodo').classList.toggle('on', !!cliTodo);
   $('#cliQ').hidden = orders.length < 4;
   renderCliList();
 }
 function renderCliList() {
   const q = cliQ.trim().toLowerCase(), qd = q.replace(/\D/g, '');
-  const list = orders.filter(o => (cliStage === 'all' || (o.stage || 'new') === cliStage)
+  const td = TODOS.find(t => t[0] === cliTodo);
+  const list = orders.filter(o => (cliStage === 'all' || (o.stage || 'new') === cliStage) && (!td || needs(o, td))
     && (!q || o.client.toLowerCase().includes(q) || (qd.length > 2 && phoneDigits(o.phone).includes(qd)))).sort((a, b) => b.id - a.id);
   $('#cliList').innerHTML = list.length ? list.map(o => `<article class="ocard${o.id === curOrd ? ' cur' : ''}">
       <button class="ohit" data-oopen="${o.id}" aria-label="Открыть заказ ${esc(o.client)}">
-        <span class="otop"><b>${esc(o.client)}</b><span class="tag st-${o.stage || 'new'}">${stageName(o.stage)}</span></span>
+        <span class="otop"><b>${esc(o.client)}</b>${o.id === curOrd ? '<span class="tag">открыт</span>' : ''}</span>
+        ${stageBar(o.stage)}
+        ${instLine(o)}
+        ${['agreed', 'paid', 'prod', 'done'].includes(o.stage) ? `<span class="tmini">${[['prepay', 'Предоплата'], ['hw', 'Фурнитура'], ['saw', 'Распил'], ['paid', 'Оплата']].map(([k, n]) => `<span class="${taskDone(o, k) ? 'ok' : ''}">${taskDone(o, k) ? '✓' : '○'} ${n}</span>`).join('')}</span>` : ''}
         <span class="osub">${o.items.length ? `${o.items.length} ${plural(o.items.length, 'изделие', 'изделия', 'изделий')} · <span data-ototal="${o.id}">считаю цену…</span>` : 'пока без мебели'}</span>
         <span class="osub">${[o.phone, o.address, o.date].filter(Boolean).map(esc).join(' · ')}</span>
       </button>
@@ -3755,7 +3841,8 @@ function renderCliList() {
 $('#newOrdBtn').onclick = () => { openNewOrd(); renderClients(); };
 $('#newOrdCancel').onclick = () => { newOpen = false; attachCur = false; $('#newOrd').reset(); renderClients(); };
 $('#cliQ').addEventListener('input', e => { cliQ = e.target.value; renderCliList(); });
-$('#cliStages').addEventListener('click', e => { const b = e.target.closest('[data-stage]'); if (b) { cliStage = b.dataset.stage; renderClients(); } });
+$('#cliTodo').addEventListener('change', e => { cliTodo = e.target.value; renderClients(); });
+$('#cliStage').addEventListener('change', e => { cliStage = e.target.value; renderClients(); });
 $('#newOrd').addEventListener('submit', e => {
   e.preventDefault();
   const f = new FormData(e.target), client = String(f.get('client') || '').trim();
@@ -3787,8 +3874,12 @@ function renderOrder() {
       <label class="w">Примечание<textarea name="note" rows="2">${esc(o.note)}</textarea></label>
       <div class="row w"><button class="btn">Сохранить</button><button type="button" class="btn sec" data-ecancel>Отмена</button><button type="button" class="linkbtn danger" data-odel>Удалить заказ</button></div>
     </form>` : ''}
-    <span class="lbl">Этап</span>
+    <span class="lbl">Этап заказа</span>
+    ${stageBar(stage)}
     <div class="chips stages">${STAGES.map(([id, n]) => `<button data-st2="${id}" aria-pressed="${stage === id}">${n}</button>`).join('')}</div>
+    ${isPaid(o) ? `<div class="instbox"><label>Дата установки<input type="date" data-inst value="${o.install || ''}"></label>${instLine(o) || '<span class="inst">Поставьте дату — будет видно, сколько дней осталось</span>'}</div>` : `<p class="note">Дата установки появится, когда отметите оплату.</p>`}
+    <h3>Что сделано</h3>
+    <div class="tasks">${TASKS.map(([k, n]) => `<div class="task${taskDone(o, k) ? ' ok' : ''}"><label><input type="checkbox" data-task="${k}"${taskDone(o, k) ? ' checked' : ''}><span>${n}</span>${taskDone(o, k) ? `<small>${o.tasks[k]}</small>` : ''}</label>${k === 'prepay' ? `<input class="tamt" type="number" inputmode="numeric" min="0" step="100" data-prepay placeholder="сумма, ${CUR}" value="${o.prepay || ''}" aria-label="Сумма предоплаты">` : ''}</div>`).join('')}</div>
     <h3>Мебель</h3>
     <div class="icards">${o.items.map(i => `<article class="icard">
         <button class="ipic" data-iopen="${i.id}" aria-label="Открыть ${esc(i.name)} в конструкторе">${miniSvg(i.s)}</button>
@@ -3798,7 +3889,7 @@ function renderOrder() {
         </div></article>`).join('')}
       <div class="iadd"><button class="btn" data-addlib>+ Из готовых решений</button><button class="btn sec" data-addnew>+ Собрать с нуля</button></div>
     </div>
-    ${o.items.length ? `<div class="ototal"><small>Цена для клиента</small><b id="oTotal">считаю…</b><small id="oTotSub"></small></div>
+    ${o.items.length ? `<div class="ototal"><small>Цена для клиента</small><b id="oTotal">считаю…</b><small id="oTotSub"></small><small id="oPay" class="opay"></small></div>
     <h3>Документы</h3>
     <div class="odocs">
       <button class="btn" id="ordOffer">Предложение клиенту · PDF</button>
@@ -3813,13 +3904,19 @@ function renderOrder() {
     const r = orderCalc(o), n = r.sheets.reduce((a, x) => a + x.n, 0);
     $('#oTotal').textContent = money(r.total);
     $('#oTotSub').textContent = `себестоимость ${money(r.cost)} · листов ЛДСП: ${n}`;
+    $('#oPay').textContent = taskDone(o, 'paid') ? 'Оплачено полностью' : o.prepay ? `Предоплата ${money(o.prepay)} · осталось получить ${money(Math.max(0, r.total - o.prepay))}` : '';
   }, 30);
 }
 $('#ordView').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const o = ordNow(); if (!o) return;
   const d = b.dataset, it = id => o.items.find(i => i.id === +id);
-  if (d.st2) { o.stage = d.st2; saveOrders(); renderOrder(); }
+  if (d.st2) {
+    o.stage = d.st2;
+    // «Оплачено» и дальше — значит деньги получены: отмечаем предоплату
+    if (stageIdx(o.stage) >= stageIdx('paid') && stageIdx(o.stage) < stageIdx('done') && !taskDone(o, 'prepay')) { o.tasks = o.tasks || {}; o.tasks.prepay = new Date().toLocaleDateString('ru-RU'); }
+    saveOrders(); renderOrder();
+  }
   else if (b.hasAttribute('data-oedit')) { ordEdit = !ordEdit; renderOrder(); }
   else if (b.hasAttribute('data-ecancel')) { ordEdit = false; renderOrder(); }
   else if (b.hasAttribute('data-odel')) {
@@ -3836,7 +3933,7 @@ $('#ordView').addEventListener('click', e => {
     if (curItem === x.id) { curItem = o.items[0]?.id ?? null; if (o.items[0]) S = normalizeProject(clone(o.items[0].s)); }
     saveOrders(); renderOrder();
   }
-  else if (b.hasAttribute('data-addlib')) { save(); go('gallery'); }
+  else if (b.hasAttribute('data-addlib')) { save(); go('pick'); }
   else if (b.hasAttribute('data-addnew')) openProject(DEFAULT_PROJECT, true);
   else if (b.hasAttribute('data-ocut')) { repScope = 'all'; repSel = 'cut'; go('reports'); }
   else if (b.hasAttribute('data-orep')) { repScope = 'all'; repSel = 'sum'; go('reports'); }
@@ -3849,6 +3946,24 @@ $('#ordView').addEventListener('click', e => {
     const r = orderCalc(o);
     shareFiles(b, JSON.stringify([o, P, 'prod']), async () => [new File([pdfFromJpegs(await prodPagesCanvas(r))], safeName(`Производство ${o.client} ${new Date().toLocaleDateString('ru-RU')}`).slice(0, 150) + '.pdf', { type: 'application/pdf' })], 'Задание на производство');
   }
+});
+$('#ordView').addEventListener('change', e => {
+  const o = ordNow(); if (!o) return;
+  if (e.target.hasAttribute('data-inst')) { o.install = e.target.value || ''; saveOrders(); renderOrder(); return; }
+  const k = e.target.dataset.task; if (!k) return;
+  o.tasks = o.tasks || {};
+  if (e.target.checked) o.tasks[k] = new Date().toLocaleDateString('ru-RU'); else delete o.tasks[k];
+  // получили предоплату — заказ переходит в «Оплачено», если был раньше
+  if (k === 'prepay' && e.target.checked && stageIdx(o.stage) < stageIdx('paid')) o.stage = 'paid';
+  saveOrders(); renderOrder();
+});
+$('#ordView').addEventListener('input', e => {
+  const o = ordNow(); if (!o || !e.target.hasAttribute('data-prepay')) return;
+  o.prepay = Math.max(0, Math.round(+e.target.value || 0));
+  if (o.prepay && !taskDone(o, 'prepay')) { o.tasks = o.tasks || {}; o.tasks.prepay = new Date().toLocaleDateString('ru-RU'); if (stageIdx(o.stage) < stageIdx('paid')) o.stage = 'paid'; }
+  saveOrders();
+  const r = orderCalc(o);
+  $('#oPay') && ($('#oPay').textContent = o.prepay ? `Предоплата ${money(o.prepay)} · осталось получить ${money(Math.max(0, r.total - o.prepay))}` : '');
 });
 $('#ordView').addEventListener('submit', e => {
   if (e.target.id !== 'ordEditForm') return;

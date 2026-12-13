@@ -1905,8 +1905,8 @@ function wallCanvas() {
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const fx = x / S, fy = y / S;
     // крупные пятна валика и мелкое зерно штукатурки
-    const mott = Math.sin(TAU * (2 * fx + fy) + ph[0]) * Math.sin(TAU * (3 * fy - fx) + ph[1]) * 0.018
-      + Math.sin(TAU * (5 * fx + 4 * fy) + ph[2]) * Math.sin(TAU * (7 * fy - 3 * fx) + ph[3]) * 0.01;
+    const mott = Math.sin(TAU * (2 * fx + fy) + ph[0]) * Math.sin(TAU * (3 * fy - fx) + ph[1]) * 0.007
+      + Math.sin(TAU * (5 * fx + 4 * fy) + ph[2]) * Math.sin(TAU * (7 * fy - 3 * fx) + ph[3]) * 0.004;
     const l = 1 + mott + (R() - 0.5) * 0.035;
     const i = (y * S + x) * 4;
     px[i] = Math.min(255, r0 * l); px[i + 1] = Math.min(255, g0 * l); px[i + 2] = Math.min(255, b0 * l); px[i + 3] = 255;
@@ -2109,7 +2109,12 @@ function create3D(container, { onSection } = {}) {
   wall.position.y = 3; wall.receiveShadow = true;
   const decor = makeDecor();
   scene.add(floor, wall, decor);
-  scene.fog = new THREE.Fog('#d9d0c4', 9, 24);
+  scene.fog = new THREE.Fog('#d9d0c4', 14, 34);
+  // боковые стены: видны только изнутри комнаты (камера за стеной её не видит — она не загораживает шкаф)
+  const SIDE_L = 7;
+  const sideT = tex(wallCanvas(), SIDE_L / WALL_TILE, 6 / WALL_TILE);
+  // в тени от «окна», поэтому чуть подсвечены своим же цветом — чтобы не казались серыми
+  const sideWallM = new THREE.MeshStandardMaterial({ map: sideT, emissiveMap: sideT, emissive: '#ffffff', emissiveIntensity: 0.32, roughness: 0.95 });
   const skirtM = new THREE.MeshStandardMaterial({ color: '#f3f0ea', roughness: 0.5 });
   const shadowMat = canvas => new THREE.MeshBasicMaterial({
     color: '#1d140c', alphaMap: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false,
@@ -2118,14 +2123,19 @@ function create3D(container, { onSection } = {}) {
   let roomDyn = null;
   // то, что зависит от размеров шкафа: плинтус до боковин, тени у пола и на стене
   function buildRoom(s) {
-    if (roomDyn) { scene.remove(roomDyn); roomDyn.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== skirtM) { o.material.alphaMap?.dispose(); o.material.dispose(); } }); }
+    if (roomDyn) { scene.remove(roomDyn); roomDyn.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== skirtM && o.material !== sideWallM) { o.material.alphaMap?.dispose(); o.material.dispose(); } }); }
     roomDyn = new THREE.Group();
     const W = s.W / 1000, H = s.H / 1000, D = s.D / 1000, wz = -D / 2 - 0.004;
-    const sh = 0.08, st = 0.016, len = ROOM / 2 - W / 2;
+    const sh = 0.08, st = 0.016, sx = W / 2 + 1.6, len = sx - W / 2;   // комната: по 1,6 м от шкафа до углов
     [-1, 1].forEach(side => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(len, sh, st), skirtM);
       m.position.set(side * (W / 2 + len / 2), sh / 2, wz + st / 2);
       m.castShadow = m.receiveShadow = true; roomDyn.add(m);
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(SIDE_L, 6), sideWallM);
+      w.rotation.y = -side * Math.PI / 2; w.position.set(side * sx, 3, wz + SIDE_L / 2); w.receiveShadow = true;
+      const k = new THREE.Mesh(new THREE.BoxGeometry(st, sh, SIDE_L), skirtM);
+      k.position.set(side * (sx - st / 2), sh / 2, wz + SIDE_L / 2); k.receiveShadow = true;
+      roomDyn.add(w, k);
     });
     const fm = 0.22, floorSh = new THREE.Mesh(new THREE.PlaneGeometry(W + 2 * fm, D + 2 * fm), shadowMat(softShadowCanvas(W, D, fm, 0.55)));
     floorSh.rotation.x = -Math.PI / 2; floorSh.position.set(0, 0.001, 0);
@@ -2513,7 +2523,7 @@ function create3D(container, { onSection } = {}) {
     const dir = keepDir ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(Math.sin(0.42), 0.12, Math.cos(0.42)).normalize();
     controls.target.copy(target);
     camera.position.copy(target).addScaledVector(dir, dist);
-    controls.minDistance = dist * 0.45; controls.maxDistance = dist * 1.8;
+    controls.minDistance = dist * 0.45; controls.maxDistance = dist * 1.35;
     // тень от «окна» слева сверху, охватывает весь шкаф
     sun.position.set(-W * 1.2 - 1, H + 1.5, D + 2.2);
     sun.target.position.set(0, H / 2, 0);

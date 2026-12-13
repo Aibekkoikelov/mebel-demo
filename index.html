@@ -462,6 +462,23 @@ a.wbig{display:flex;justify-content:center;align-items:center;text-decoration:no
 .instbox .inst{padding-bottom:12px}
 .task{flex-wrap:wrap}
 @media(max-width:600px){.tamt{flex:1 1 100%;width:auto;margin:0 0 8px 32px}}
+/* порядок дел и напоминания */
+.task.locked{opacity:.55}
+.task.locked label{cursor:not-allowed}
+.task.locked small{color:var(--mut)}
+.chips button:disabled{opacity:.4;cursor:not-allowed}
+.nextbox{border:2px solid var(--acc);border-radius:16px;padding:12px 14px;margin:10px 0 4px;display:grid;gap:8px}
+.nextbox>b{color:var(--acc)}
+.nstep{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600}
+.nstep::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
+.nstep span{flex:1}
+.onext{font-size:14px;color:var(--acc);font-weight:600}
+.remind{display:grid;gap:6px;margin:12px 0 4px}
+.remind h3{margin:0 0 2px}
+.rem{display:grid;gap:2px;text-align:left;border:0;border-left:4px solid var(--acc);background:var(--pan);border-radius:10px;padding:10px 12px;font:inherit;color:var(--ink);min-height:52px}
+.rem span{font-size:14px;color:var(--mut)}
+.rem.late{border-left-color:light-dark(#b42318,#ff8a80)}
+.rem.late span{color:light-dark(#b42318,#ff8a80)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -514,6 +531,7 @@ a.wbig{display:flex;justify-content:center;align-items:center;text-decoration:no
       <label class="w">Примечание<textarea name="note" rows="2" placeholder="Например: 5 этаж без лифта, замер в субботу"></textarea></label></div></details>
     <div class="row w"><button class="btn">Создать</button><button type="button" class="btn sec" id="newOrdCancel">Отмена</button></div>
   </form>
+  <div class="remind" id="cliRemind" hidden></div>
   <input class="search" id="cliQ" type="search" placeholder="Поиск по имени или телефону" aria-label="Поиск заказа">
   <div class="filters" id="cliFilters" hidden>
     <select id="cliStage" aria-label="Этап заказа"></select>
@@ -3702,7 +3720,7 @@ function openProject(p, fresh) {
 // Мастер работает от заказа: клиент → его мебель → предложение клиенту → производство.
 const STAGES = [['new', 'Новый'], ['measure', 'Замер'], ['agreed', 'Согласован'], ['paid', 'Оплачено'], ['prod', 'В производстве'], ['done', 'Готов']];
 const stageIdx = id => Math.max(0, STAGES.findIndex(x => x[0] === (id || 'new')));
-const isPaid = o => stageIdx(o.stage) >= stageIdx('paid') || taskDone(o, 'prepay');
+const isPaid = o => taskDone(o, 'prepay') || taskDone(o, 'paid');   // деньги получены
 // Дата установки: сколько дней осталось. ISO-дата из поля <input type="date">.
 function instInfo(o) {
   if (!o.install) return null;
@@ -3719,9 +3737,28 @@ const stageName = id => (STAGES.find(x => x[0] === id) || STAGES[0])[1];
 // Дела по заказу идут параллельно этапам: отмечаются галочкой с датой.
 const TASKS = [['prepay', 'Предоплата получена'], ['hw', 'Фурнитура куплена'], ['saw', 'Отправлено на распил'], ['sawok', 'Распил получен'], ['install', 'Собрано и установлено'], ['paid', 'Оплачено полностью']];
 // «Нужно сделать»: заказы, где дело ещё не отмечено. Считаем только согласованные и дальше.
-const TODOS = [['prepay', 'Без предоплаты', ['agreed']], ['hw', 'Фурнитура не куплена', ['paid', 'prod']], ['saw', 'Не отправлено на распил', ['paid', 'prod']], ['install', 'Без даты установки', ['paid', 'prod']], ['paid', 'Не оплачено полностью', ['paid', 'prod', 'done']]];
+// Порядок дел: без денег дальше нельзя. need — что должно быть сделано раньше, why — подсказка на замке.
+const TASK_NEED = { hw: [['prepay'], 'сначала предоплата'], saw: [['prepay'], 'сначала предоплата'], sawok: [['saw'], 'сначала отправьте на распил'], install: [['hw', 'sawok'], 'сначала фурнитура и распил'] };
+// какие дела зависят от этого — их нельзя оставить отмеченными, если снять это
+const TASK_AFTER = { prepay: ['hw', 'saw', 'sawok', 'install', 'paid'], saw: ['sawok', 'install'], sawok: ['install'], hw: ['install'] };
+const taskLocked = (o, k) => k === 'prepay' && taskDone(o, 'paid') ? 'отмечена полная оплата'
+  : TASK_NEED[k] && !TASK_NEED[k][0].every(x => k !== 'hw' && k !== 'saw' ? taskDone(o, x) : isPaid(o)) ? TASK_NEED[k][1] : '';
+// Что сделать дальше (напоминания): только по согласованным заказам, которые ещё не закрыты.
+function nextSteps(o) {
+  const st = o.stage || 'new', out = [];
+  if (['new', 'measure'].includes(st) || (st === 'done' && taskDone(o, 'paid'))) return out;
+  if (!isPaid(o)) { out.push({ k: 'prepay', t: 'Получите предоплату' }); return out; }
+  if (!taskDone(o, 'hw')) out.push({ k: 'hw', t: 'Купите фурнитуру', go: 'hw' });
+  if (!taskDone(o, 'saw')) out.push({ k: 'saw', t: 'Отдайте на распил', go: 'cut' });
+  if (!o.install && st !== 'done') out.push({ k: 'date', t: 'Назначьте дату установки' });
+  if (taskDone(o, 'saw') && !taskDone(o, 'sawok')) out.push({ k: 'sawok', t: 'Заберите распил' });
+  if (taskDone(o, 'hw') && taskDone(o, 'sawok') && !taskDone(o, 'install')) out.push({ k: 'install', t: 'Соберите и установите' + (instInfo(o) ? ' — ' + instInfo(o).txt : '') });
+  if (taskDone(o, 'install') && !taskDone(o, 'paid')) out.push({ k: 'paid', t: 'Получите оставшуюся оплату' });
+  return out;
+}
+const TODOS = [['prepay', 'Без предоплаты'], ['hw', 'Фурнитура не куплена'], ['saw', 'Не отправлено на распил'], ['date', 'Без даты установки'], ['paid', 'Не оплачено полностью']];
 const taskDone = (o, k) => !!o.tasks?.[k];
-const needs = (o, t) => t[2].includes(o.stage || 'new') && (t[0] === 'install' ? !o.install : !taskDone(o, t[0]));
+const needs = (o, t) => t[0] === 'paid' ? isPaid(o) && !taskDone(o, 'paid') : nextSteps(o).some(x => x.k === t[0]);
 // полоска этапов: закрашено до текущего, подпись «Этап 2 из 5: Замер»
 function stageBar(id = 'new') {
   const k = Math.max(0, STAGES.findIndex(x => x[0] === id));
@@ -3800,6 +3837,12 @@ function openNewOrd(attach = false) {
 }
 function renderClients() {
   $('#newOrd').hidden = !newOpen; $('#newOrdBtn').hidden = newOpen;
+  // напоминания по всем заказам: просроченная установка и что сделать после оплаты
+  const rem = orders.map(o => ({ o, n: nextSteps(o), i: instInfo(o) })).filter(x => x.n.length || x.i?.cls === 'late')
+    .sort((a, b) => (a.o.install || '9') < (b.o.install || '9') ? -1 : 1);
+  $('#cliRemind').hidden = !rem.length;
+  $('#cliRemind').innerHTML = rem.length ? `<h3>Напоминания</h3>` + rem.slice(0, 8).map(({ o, n, i }) => `<button class="rem${i?.cls === 'late' ? ' late' : ''}" data-oopen="${o.id}"><b>${esc(o.client)}</b><span>${[...(i?.cls === 'late' || i?.cls === 'soon' ? [`установка ${i.txt}`] : []), ...n.map(x => x.t.toLowerCase())].join(' · ')}</span></button>`).join('')
+    + (rem.length > 8 ? `<p class="note">и ещё ${rem.length - 8}</p>` : '') : '';
   if (newOpen) setTimeout(() => $('#noClient').focus(), 30);
   const cnt = id => orders.filter(o => (o.stage || 'new') === id).length;
   // фильтры — два выпадающих списка в одну строку, чтобы не занимать экран
@@ -3855,6 +3898,7 @@ $('#newOrd').addEventListener('submit', e => {
   newOpen = false; attachCur = false; e.target.reset();
   openOrder(o.id, 'order');
 });
+$('#cliRemind').addEventListener('click', e => { const b = e.target.closest('[data-oopen]'); if (b) openOrder(+b.dataset.oopen, 'order'); });
 $('#cliList').addEventListener('click', e => { const b = e.target.closest('[data-oopen]'); if (b) openOrder(+b.dataset.oopen, 'order'); });
 
 /* ---------- экран заказа ---------- */
@@ -3876,10 +3920,12 @@ function renderOrder() {
     </form>` : ''}
     <span class="lbl">Этап заказа</span>
     ${stageBar(stage)}
-    <div class="chips stages">${STAGES.map(([id, n]) => `<button data-st2="${id}" aria-pressed="${stage === id}">${n}</button>`).join('')}</div>
+    <div class="chips stages">${STAGES.map(([id, n]) => `<button data-st2="${id}" aria-pressed="${stage === id}"${['prod', 'done'].includes(id) && !isPaid(o) && stage !== id ? ' disabled title="Сначала получите оплату"' : ''}>${n}</button>`).join('')}</div>
+    ${!isPaid(o) && stageIdx(stage) >= stageIdx('agreed') ? '<p class="note">«В производстве» и «Готов» откроются после оплаты.</p>' : ''}
     ${isPaid(o) ? `<div class="instbox"><label>Дата установки<input type="date" data-inst value="${o.install || ''}"></label>${instLine(o) || '<span class="inst">Поставьте дату — будет видно, сколько дней осталось</span>'}</div>` : `<p class="note">Дата установки появится, когда отметите оплату.</p>`}
+    ${nextSteps(o).length ? `<div class="nextbox"><b>Что сделать дальше</b>${nextSteps(o).map(x => `<div class="nstep"><span>${x.t}</span>${x.go === 'hw' ? '<button class="btn sec sm" data-orep2="hw">Список фурнитуры</button>' : x.go === 'cut' ? '<button class="btn sec sm" data-orep2="cut">Карты кроя</button>' : ''}</div>`).join('')}</div>` : ''}
     <h3>Что сделано</h3>
-    <div class="tasks">${TASKS.map(([k, n]) => `<div class="task${taskDone(o, k) ? ' ok' : ''}"><label><input type="checkbox" data-task="${k}"${taskDone(o, k) ? ' checked' : ''}><span>${n}</span>${taskDone(o, k) ? `<small>${o.tasks[k]}</small>` : ''}</label>${k === 'prepay' ? `<input class="tamt" type="number" inputmode="numeric" min="0" step="100" data-prepay placeholder="сумма, ${CUR}" value="${o.prepay || ''}" aria-label="Сумма предоплаты">` : ''}</div>`).join('')}</div>
+    <div class="tasks">${TASKS.map(([k, n]) => { const lock = !taskDone(o, k) && taskLocked(o, k); return `<div class="task${taskDone(o, k) ? ' ok' : ''}${lock ? ' locked' : ''}"><label><input type="checkbox" data-task="${k}"${taskDone(o, k) ? ' checked' : ''}${lock ? ' disabled' : ''}><span>${n}</span>${taskDone(o, k) ? `<small>${o.tasks[k]}</small>` : lock ? `<small>🔒 ${lock}</small>` : ''}</label>${k === 'prepay' ? `<input class="tamt" type="number" inputmode="numeric" min="0" step="100" data-prepay placeholder="сумма, ${CUR}" value="${o.prepay || ''}" aria-label="Сумма предоплаты">` : ''}</div>`; }).join('')}</div>
     <h3>Мебель</h3>
     <div class="icards">${o.items.map(i => `<article class="icard">
         <button class="ipic" data-iopen="${i.id}" aria-label="Открыть ${esc(i.name)} в конструкторе">${miniSvg(i.s)}</button>
@@ -3912,9 +3958,18 @@ $('#ordView').addEventListener('click', e => {
   const o = ordNow(); if (!o) return;
   const d = b.dataset, it = id => o.items.find(i => i.id === +id);
   if (d.st2) {
+    // назад по этапам — отменяем то, что этап означал; сделанные дела мешают откату
+    const want = stageIdx(d.st2);
+    const blockers = [['saw', 'prod'], ['sawok', 'prod'], ['hw', 'paid'], ['install', 'done'], ['paid', 'paid']]
+      .filter(([k, st]) => taskDone(o, k) && want < stageIdx(st)).map(([k]) => TASKS.find(t => t[0] === k)[1].toLowerCase());
+    if (blockers.length) { alert(`Нельзя вернуть на «${stageName(d.st2)}»: уже отмечено — ${blockers.join(', ')}. Сначала снимите эти галочки.`); return; }
+    if (want < stageIdx('paid') && taskDone(o, 'prepay')) {
+      if (!confirm('Вернуть на этап до оплаты? Отметка о предоплате и дата установки будут сняты.')) return;
+      delete o.tasks.prepay; o.prepay = 0; o.install = '';
+    }
     o.stage = d.st2;
-    // «Оплачено» и дальше — значит деньги получены: отмечаем предоплату
-    if (stageIdx(o.stage) >= stageIdx('paid') && stageIdx(o.stage) < stageIdx('done') && !taskDone(o, 'prepay')) { o.tasks = o.tasks || {}; o.tasks.prepay = new Date().toLocaleDateString('ru-RU'); }
+    // этап «Оплачено» — значит деньги получены: отмечаем предоплату
+    if (o.stage === 'paid' && !isPaid(o)) { o.tasks = o.tasks || {}; o.tasks.prepay = new Date().toLocaleDateString('ru-RU'); }
     saveOrders(); renderOrder();
   }
   else if (b.hasAttribute('data-oedit')) { ordEdit = !ordEdit; renderOrder(); }
@@ -3936,6 +3991,7 @@ $('#ordView').addEventListener('click', e => {
   else if (b.hasAttribute('data-addlib')) { save(); go('pick'); }
   else if (b.hasAttribute('data-addnew')) openProject(DEFAULT_PROJECT, true);
   else if (b.hasAttribute('data-ocut')) { repScope = 'all'; repSel = 'cut'; go('reports'); }
+  else if (d.orep2) { save(); repScope = 'all'; repSel = d.orep2; go('reports'); }
   else if (b.hasAttribute('data-orep')) { repScope = 'all'; repSel = 'sum'; go('reports'); }
   else if (b.id === 'ordOffer') {
     const r = orderCalc(o);
@@ -3952,9 +4008,24 @@ $('#ordView').addEventListener('change', e => {
   if (e.target.hasAttribute('data-inst')) { o.install = e.target.value || ''; saveOrders(); renderOrder(); return; }
   const k = e.target.dataset.task; if (!k) return;
   o.tasks = o.tasks || {};
-  if (e.target.checked) o.tasks[k] = new Date().toLocaleDateString('ru-RU'); else delete o.tasks[k];
-  // получили предоплату — заказ переходит в «Оплачено», если был раньше
-  if (k === 'prepay' && e.target.checked && stageIdx(o.stage) < stageIdx('paid')) o.stage = 'paid';
+  const today = new Date().toLocaleDateString('ru-RU');
+  if (e.target.checked) {
+    if (taskLocked(o, k)) { e.target.checked = false; return; }
+    o.tasks[k] = today;
+    if (k === 'paid' && !o.tasks.prepay) o.tasks.prepay = today;                 // полная оплата включает предоплату
+    // этап двигается сам: деньги → «Оплачено», распил отдан → «В производстве», установлено → «Готов»
+    const to = { prepay: 'paid', paid: 'paid', saw: 'prod', install: 'done' }[k];
+    if (to && stageIdx(o.stage) < stageIdx(to)) o.stage = to;
+  } else {
+    const after = (TASK_AFTER[k] || []).filter(x => taskDone(o, x));
+    if (after.length) {
+      e.target.checked = true;
+      alert(`Сначала снимите: ${after.map(x => TASKS.find(t => t[0] === x)[1].toLowerCase()).join(', ')}.`);
+      return;
+    }
+    delete o.tasks[k];
+    if (k === 'prepay') { o.install = ''; if (stageIdx(o.stage) >= stageIdx('paid')) o.stage = 'agreed'; }
+  }
   saveOrders(); renderOrder();
 });
 $('#ordView').addEventListener('input', e => {

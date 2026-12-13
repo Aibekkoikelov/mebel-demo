@@ -589,12 +589,12 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
 .dcard2 header{display:flex;gap:10px;align-items:center}
 .dcard2 header b{display:block;font-size:15px;line-height:1.2}
 .dcard2 header small{color:#6f6458;font-size:12px}
-.dbody{display:flex;gap:8px;align-items:flex-start}
+.dbody{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
 .dloc{flex:0 0 92px}
 .dloc svg{width:100%;height:auto}
-.dsv{flex:1 1 0;min-width:0;display:grid;gap:2px}
+.dsv{flex:1 1 120px;min-width:0;display:grid;gap:2px}
 .dsv svg{width:100%;height:auto;max-height:480px}
-.dsv small{color:#6f6458;font-size:11px;text-align:center}
+.dsv small{color:#6f6458;font-size:11px;line-height:1.25;text-align:center;overflow-wrap:anywhere}
 .dcard2:has(.dsv.wide){grid-column:1/-1}
 .dcard2:has(.dsv.wide) .dsv svg{max-height:260px}
 /* схема шкафа спереди + порядок сборки миниатюрами */
@@ -611,6 +611,7 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
 .athumb .aimg{aspect-ratio:900/760}
 .athumb figcaption{display:flex;gap:8px;align-items:center;font-size:13px;line-height:1.25}
 .pno.sm{min-width:22px;height:22px;font-size:12px;background:#3b332c}
+@media(max-width:600px){.dsv{flex-basis:100px}.dsv svg{max-height:330px}.dloc{flex-basis:70px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -1735,7 +1736,7 @@ function drillPlan(s) {
   const L0 = -W / 2;
 
   // ---- корпус ----
-  const side = (id, label, x, nx) => panel({ id, name: 'Боковина', label, w: D, h: H, stage: 'sides', view: 'внутренняя сторона · высоты от низа боковины (от пола)',
+  const side = (id, label, x, nx) => panel({ id, name: 'Боковина', label, w: D, h: H, stage: 'sides', view: 'внутренняя сторона',
     O: [x, 0, D / 2], U: [0, 0, -1], V: [0, 1, 0], N: [nx, 0, 0] });
   const sideL = side('sideL', 'Боковина левая', L0 + T, 1), sideR = side('sideR', 'Боковина правая', -L0 - T, -1);
   const flat = (id, name, label, y, stage) => panel({ id, name, label, w: Wi, h: dT, stage, view: 'вид сверху, перед — внизу',
@@ -1761,8 +1762,8 @@ function drillPlan(s) {
   for (let i = 0; i < n - 1; i++) {
     const xl = L0 + g.secs[i].x + g.secs[i].w, xc = g.secs[i].x + g.secs[i].w - T / 2;
     const common = { name: 'Перегородка', w: dP, h: Hi, stage: 'parts', U: [0, 0, -1], V: [0, 1, 0] };
-    const A = panel({ ...common, id: 'paA' + i, label: `Перегородка ${i + 1}, сторона к отделению ${i + 1}`, O: [xl, PL + T, D / 2 - offF], N: [-1, 0, 0], view: `сторона к отделению ${i + 1} · высоты от низа перегородки (от дна)` });
-    const B = panel({ ...common, id: 'paB' + i, label: `Перегородка ${i + 1}, сторона к отделению ${i + 2}`, O: [xl + T, PL + T, D / 2 - offF], N: [1, 0, 0], view: `сторона к отделению ${i + 2} · высоты от низа перегородки (от дна)`, twin: true });
+    const A = panel({ ...common, id: 'paA' + i, label: `Перегородка ${i + 1}, сторона к отделению ${i + 1}`, O: [xl, PL + T, D / 2 - offF], N: [-1, 0, 0], view: `к отделению ${i + 1}` });
+    const B = panel({ ...common, id: 'paB' + i, label: `Перегородка ${i + 1}, сторона к отделению ${i + 2}`, O: [xl + T, PL + T, D / 2 - offF], N: [1, 0, 0], view: `к отделению ${i + 2}`, twin: true });
     pair(dP).forEach(u => {
       A.holes.push({ u, v: 0, k: 'ce', edge: 'b' }, { u, v: Hi, k: 'ce', edge: 't' });
       top.holes.push({ u: xc, v: offF + u, k: 'cf' }); bot.holes.push({ u: xc, v: offF + u, k: 'cf' });
@@ -4155,7 +4156,7 @@ async function prodPagesCanvas(r) {
       c.strokeStyle = '#ddd'; c.lineWidth = 0.6; c.beginPath(); c.roundRect(x - 4, y - 4, cw + 4, ch, 6); c.stroke();
       const bw = badge(cd.no, x + 2, y + 11, 10);
       txt(fit(cd.title, cw - bw - 16, 9.5, 'bold'), x + bw + 8, y + 9, 9.5, 'bold');
-      c.fillStyle = '#666'; txt(cd.qty, x + bw + 8, y + 19, 7.5); c.fillStyle = '#000';
+      c.fillStyle = '#666'; txt(fit(cd.qty + (cd.note ? ' · ' + cd.note : ''), cw - bw - 16, 7.5), x + bw + 8, y + 19, 7.5); c.fillStyle = '#000';
       const by = y + 26, lh = Math.min(bodyH, LW * a.s.H / a.s.W);
       c.drawImage(await svgImage(cd.loc, Math.round(LW * PDF_K), Math.round(lh * PDF_K)), x, by, LW, lh);
       let px = x + LW + gap;
@@ -4315,8 +4316,8 @@ function drillCards(a, r) {
     if (cfH.length && (spH.length || p.lines.length)) {
       const side = p.name === 'Боковина';     // конфирматы в боковине сверлят снаружи — рисунок зеркальный
       views = [
-        { p: { ...p, holes: cfH, lines: [], flip: side ? !p.flip : p.flip }, cap: side ? 'КОНФИРМАТЫ — наружная сторона' : 'КОНФИРМАТЫ — в торцы сверху и снизу' },
-        { p: { ...p, holes: spH }, cap: 'ПОЛКОДЕРЖАТЕЛИ — ' + p.view },
+        { p: { ...p, holes: cfH, lines: [], flip: side ? !p.flip : p.flip }, cap: side ? 'КОНФИРМАТЫ — снаружи' : 'КОНФИРМАТЫ — торцы' },
+        { p: { ...p, holes: spH }, cap: 'ПОЛКОДЕРЖАТЕЛИ — ' + (side ? 'внутри' : p.view) },
       ];
     } else views = [{ p, cap: p.view }];
     const ds = views.map(v => ({ ...drillSvg({ p: v.p, items: gp.items }, p.label), cap: v.cap }));
@@ -4326,7 +4327,8 @@ function drillCards(a, r) {
     let title = p.name === 'Дверь' ? (n > 1 ? `Двери: ${gp.items.filter(x => x.hingeLeft).length} с петлями слева, ${gp.items.filter(x => !x.hingeLeft).length} справа` : p.label)
       : n > 1 && !same ? p.name : p.label.replace(/, сторона.*$/, '');
     const drawer = /^Ящик|Фасад ящика/.test(p.name);
-    const card = { no, title, qty: drawer ? 'на каждый ящик' : `${n} шт.`, loc: locSvg(a.s, a.plan, gp.items), svgs: ds };
+    const note = p.name === 'Боковина' ? 'Высоты полкодержателей — от низа боковины (от пола)' : p.name === 'Перегородка' ? 'Высоты — от низа перегородки (от дна)' : '';
+    const card = { no, title, qty: drawer ? 'на каждый ящик' : `${n} шт.`, note, loc: locSvg(a.s, a.plan, gp.items), svgs: ds };
     if (/^paA/.test(p.id)) gp.items.forEach(x => (byA[x.id] = card));
     cards.push(card);
   }
@@ -4343,7 +4345,7 @@ function asmHtml(r) {
   return list.map((a, k) => {
     const head = list.length > 1 ? ` · ${k + 1}. ${esc(a.it.name)}` : '';
     const plist = itemParts(r, a.idx).map(({ p, no }) => `<li><span class="pno">${no}</span><span>${esc(p.name)} <small>${p.L}×${p.W} · ${p.qty} шт.</small></span></li>`).join('');
-    const cards = drillCards(a, r).map(c => `<figure class="dcard2"><header><span class="pno">${c.no}</span><div><b>${esc(c.title)}</b><small>${esc(c.qty)}</small></div></header>
+    const cards = drillCards(a, r).map(c => `<figure class="dcard2"><header><span class="pno">${c.no}</span><div><b>${esc(c.title)}</b><small>${esc(c.qty)}${c.note ? ' · ' + esc(c.note) : ''}</small></div></header>
       <div class="dbody"><div class="dloc">${c.loc}</div>${c.svgs.map(d => `<div class="dsv${d.vw / d.vh > 1.6 ? ' wide' : ''}">${d.svg}${d.cap ? `<small>${esc(d.cap)}</small>` : ''}</div>`).join('')}</div></figure>`).join('');
     const s = a.s;
     return `<h3>Схема шкафа${head}</h3>

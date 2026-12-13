@@ -485,6 +485,65 @@ a.wbig{display:flex;justify-content:center;align-items:center;text-decoration:no
 .sync.saving::before{content:"● ";color:var(--acc)}
 .sync.offline{color:light-dark(#b42318,#ff8a80)}
 .sync .linkbtn{padding:0;min-height:0;display:inline}
+/* документы заказа: две группы */
+.dgroups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:10px}
+.dgroup{display:grid;gap:8px;align-content:start}
+.dgroup h3{margin:6px 0 0}
+.dcard{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.dcard>div{display:grid;gap:2px;flex:1;min-width:0}
+.dcard small{color:var(--mut);font-size:13px}
+.dcard .btn{flex:none;max-width:48%;white-space:normal;line-height:1.15}
+.dcard.main{border:2px solid var(--acc)}
+@media(max-width:700px){.dgroups{grid-template-columns:minmax(0,1fr)}}
+#ordNote a.btn{text-decoration:none}
+/* страница предложения для клиента */
+body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode>#welcome{display:none!important}
+#offerPage[hidden]{display:none}
+.ofp{max-width:720px;margin:0 auto;padding:16px 16px 120px}
+.ofh{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 16px;border-bottom:4px solid var(--acc)}
+.ofh b{display:block;font-size:19px}
+.ofh small{opacity:.75;font-size:13px}
+.ofp h1{font-size:clamp(24px,6vw,34px);margin:20px 0 6px;line-height:1.15}
+.oflead{color:var(--mut);margin:0 0 14px}
+.ofsel{margin-bottom:10px}
+.of3d{position:relative;height:clamp(320px,58vh,520px);border-radius:18px;overflow:hidden;background:var(--pan);border:1px solid var(--line)}
+.of3d #of3d{position:absolute;inset:0}
+.ofpic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px}
+.ofpic svg{max-height:100%;max-width:100%}
+.ofpic[hidden]{display:none}
+.ofdoor{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);box-shadow:0 4px 14px #0004;z-index:2}
+.ofcard,.ofprice,.ofsteps{border-radius:18px;padding:16px;margin-top:14px}
+.ofcard{border:1px solid var(--line)}
+.ofcard h2{margin:0}
+.ofmut{color:var(--mut);margin:4px 0}
+.ofsmall{font-size:13px;margin-top:12px}
+.ofdims{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.ofdims div,.ofterms div{background:var(--pan);border-radius:12px;padding:10px 12px;display:grid}
+.ofdims small,.ofterms small{color:var(--mut);font-size:13px}
+.ofdims b{font-size:17px}
+.ofcols{display:flex;flex-wrap:wrap;gap:10px 22px;margin:4px 0 6px}
+.ofcols div{display:flex;align-items:center;gap:10px}
+.ofcols i{width:34px;height:34px;border-radius:50%;border:1px solid #0003;flex:none}
+.ofcols span{display:grid}
+.ofcols small{color:var(--mut);font-size:13px}
+.ofcard h3{margin:14px 0 6px}
+.ofins{margin:0;padding-left:22px;display:grid;gap:4px}
+.ofins li::marker{color:var(--acc);font-weight:700}
+.ofprice{background:var(--acc);color:var(--accink);display:grid;gap:4px}
+.ofprice small{opacity:.9}
+.ofprice b{font-size:clamp(32px,9vw,44px);line-height:1.1}
+.ofprice ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}
+.ofprice li::before{content:"✓ ";font-weight:700}
+.ofterms{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:14px}
+.ofterms b{font-size:16px}
+.ofsteps{background:var(--pan)}
+.ofsteps h3{margin:0 0 8px}
+.ofsteps ol{margin:0;padding-left:22px;display:grid;gap:8px}
+.ofsteps li b{display:block}
+.ofsteps li span{color:var(--mut);font-size:14px}
+.ofcta{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:2fr 1fr;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:30}
+.ofcta .btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px}
+@media(min-width:760px){.ofcta{position:static;margin-top:18px;padding:0;border:0;background:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -637,10 +696,12 @@ a.wbig{display:flex;justify-content:center;align-items:center;text-decoration:no
 <section class="view pr" id="v-prices" aria-label="Цены">
   <h2>Мой прайс</h2>
   <p class="lead" id="pLead">По этим ценам считаются материалы, фурнитура и работа. Сейчас стоят условные цифры, замените их на свои.</p>
+  <div id="coBody"></div>
   <div id="pBody"></div>
   <div class="row" style="margin-top:18px"><button class="btn sec" id="pReset">Вернуть условные цены</button></div>
 </section>
 </main>
+<div id="offerPage" hidden></div>
 <script>window.MEBEL_DEMO = true;</script>
 <script type="module">
 {
@@ -2583,10 +2644,11 @@ function pickSection(i) {
   if (view !== 'project') location.hash = 'project';
   renderStep(); draw();
 }
+const load3dMod = () => __load3d();
 function load3D() {
   if (v3state !== 'idle') return;
   v3state = 'loading';
-  __load3d()
+  load3dMod()
     .then(m => { v3 = m.create3D($('#fig3d'), { onSection: pickSection }); v3state = 'ready'; })
     .catch(err => { console.warn('3D недоступен:', err); v3state = 'failed'; })
     .finally(() => { syncHead(); draw(); });
@@ -3284,16 +3346,20 @@ function pdfFromJpegs(pages) {
   };
   put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
   const n = pages.length, kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+  let an = 3 + n * 3;                                    // объекты-ссылки идут после страниц
+  const annRefs = pages.map(pg => (pg.links || []).map(() => an++));
   obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
   obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
   pages.forEach((pg, i) => {
     const pn = 3 + i * 3, cn = pn + 1, im = pn + 2;
     const content = enc.encode(`q ${PDF_W} 0 0 ${PDF_H} 0 0 cm /Im0 Do Q`);
-    obj(pn, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PDF_W} ${PDF_H}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${cn} 0 R >>`);
+    obj(pn, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PDF_W} ${PDF_H}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${cn} 0 R${annRefs[i].length ? ` /Annots [${annRefs[i].map(k => k + ' 0 R').join(' ')}]` : ''} >>`);
     obj(cn, `<< /Length ${content.length} >>`, content);
     obj(im, `<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpg.length} >>`, pg.jpg);
   });
-  const xref = len, total = 3 + n * 3;
+  pages.forEach((pg, i) => (pg.links || []).forEach((l, j) => obj(annRefs[i][j],
+    `<< /Type /Annot /Subtype /Link /Rect [${l.x} ${PDF_H - l.y - l.h} ${l.x + l.w} ${PDF_H - l.y}] /Border [0 0 0] /A << /S /URI /URI (${l.url.replace(/[\\()]/g, m => '\\' + m)}) >> >>`)));
+  const xref = len, total = an;
   put(`xref\n0 ${total}\n0000000000 65535 f \n`);
   for (let i = 1; i < total; i++) put(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
   put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
@@ -3663,6 +3729,7 @@ async function onLogin(u) {
 /* ================= цены ================= */
 let priceTimer = null;
 function renderPrices() {
+  renderCompany();
   $('#pLead').textContent = user?.role === 'master'
     ? 'Это ваш прайс. Он сохраняется на сервере, и по нему считается цена каждого заказа в разделе «Найти мастера».'
     : 'По этим ценам считаются материалы, фурнитура и работа. Сейчас стоят условные цифры, замените их на свои.';
@@ -3714,6 +3781,7 @@ function setMode(m, quiet) {
   else renderTabs();
 }
 function route() {
+  if (location.hash.startsWith('#offer=')) return;            // клиент смотрит предложение по ссылке
   const h = location.hash.slice(1), ok = allowed();
   view = ok.includes(h) ? h : ok[0];
   if (h !== view) history.replaceState(null, '', '#' + view);
@@ -3731,7 +3799,11 @@ function route() {
   if (view === 'prices') renderPrices();
   update();
 }
-window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#offer=')) { showOffer(location.hash.slice(7)); window.scrollTo(0, 0); return; }
+  if (document.body.classList.contains('offer-mode')) { document.body.classList.remove('offer-mode'); $('#offerPage').hidden = true; renderStep(); }
+  route(); window.scrollTo(0, 0);
+});
 $('#modeChip').onclick = () => showWelcome();
 
 /* ================= проекты компании: библиотека и свои ================= */
@@ -4038,15 +4110,18 @@ function renderOrder() {
       <div class="iadd"><button class="btn" data-addlib>+ Из готовых решений</button><button class="btn sec" data-addnew>+ Собрать с нуля</button></div>
     </div>
     ${o.items.length ? `<div class="ototal"><small>Цена для клиента</small><b id="oTotal">считаю…</b><small id="oTotSub"></small><small id="oPay" class="opay"></small></div>
-    <h3>Документы</h3>
-    <div class="odocs">
-      <button class="btn" id="ordOffer">Предложение клиенту · PDF</button>
-      <button class="btn" id="ordProd">На производство · PDF</button>
-      <button class="btn sec" data-ocut>Карты кроя</button>
-      <button class="btn sec" data-orep>Все отчёты</button>
+    <div class="dgroups">
+      <div class="dgroup"><h3>Клиенту</h3>
+        <div class="dcard main"><div><b>Ссылка на предложение</b><small>Клиент откроет на телефоне: мебель в 3D, цена, кнопка «Согласен»</small></div><button class="btn sm" id="ordLink">Отправить</button></div>
+        <div class="dcard"><div><b>Предложение в PDF</b><small>Для организаций и печати</small></div><button class="btn sec sm" id="ordOffer">PDF</button></div>
+      </div>
+      <div class="dgroup"><h3>В цех</h3>
+        <div class="dcard"><div><b>Задание на производство</b><small>Фурнитура и деталировка</small></div><button class="btn sec sm" id="ordProd">PDF</button></div>
+        <div class="dcard"><div><b>Карты кроя</b><small>Отдельно по каждому материалу</small></div><button class="btn sec sm" data-ocut>Открыть</button></div>
+      </div>
     </div>
     <p class="note" id="ordNote" hidden></p>
-    <p class="note">Предложение — клиенту: эскизы, размеры, цвета и цена, без себестоимости. На производство — в цех: фурнитура и деталировка. Первое нажатие готовит PDF, второе открывает «Поделиться» (WhatsApp).</p>` : ''}`;
+    <button class="linkbtn" data-orep>Все отчёты: смета, материалы, фурнитура, деталировка →</button>` : ''}`;
   if (o.items.length) setTimeout(() => {
     if (view !== 'order' || ordNow() !== o) return;
     const r = orderCalc(o), n = r.sheets.reduce((a, x) => a + x.n, 0);
@@ -4095,9 +4170,10 @@ $('#ordView').addEventListener('click', e => {
   else if (b.hasAttribute('data-ocut')) { repScope = 'all'; repSel = 'cut'; go('reports'); }
   else if (d.orep2) { save(); repScope = 'all'; repSel = d.orep2; go('reports'); }
   else if (b.hasAttribute('data-orep')) { repScope = 'all'; repSel = 'sum'; go('reports'); }
+  else if (b.id === 'ordLink') sendOfferLink(o);
   else if (b.id === 'ordOffer') {
     const r = orderCalc(o);
-    shareFiles(b, JSON.stringify([o, P, 'offer']), async () => [new File([pdfFromJpegs(await offerPagesCanvas(o, r))], safeName(`Предложение ${o.client} ${new Date().toLocaleDateString('ru-RU')}`).slice(0, 150) + '.pdf', { type: 'application/pdf' })], 'Предложение');
+    shareFiles(b, JSON.stringify([o, P, CO, 'offer']), async () => [new File([pdfFromJpegs(await offerPagesCanvas(o, r, localHost() ? '' : await offerLink(o, r)))], safeName(`Предложение ${o.client} ${new Date().toLocaleDateString('ru-RU')}`).slice(0, 150) + '.pdf', { type: 'application/pdf' })], 'Предложение');
   }
   else if (b.id === 'ordProd') {
     save(); repScope = 'all';
@@ -4138,6 +4214,17 @@ $('#ordView').addEventListener('input', e => {
   const r = orderCalc(o);
   $('#oPay') && ($('#oPay').textContent = o.prepay ? `Предоплата ${money(o.prepay)} · осталось получить ${money(Math.max(0, r.total - o.prepay))}` : '');
 });
+// ссылка клиенту: готовим и показываем действия (ссылки открываются прямо по нажатию — так их не блокирует браузер)
+async function sendOfferLink(o) {
+  const url = await offerLink(o, orderCalc(o)), n = $('#ordNote'), ph = phoneDigits(o.phone);
+  const text = `Здравствуйте${o.client ? ', ' + o.client : ''}! Ваше предложение по мебели — можно посмотреть в 3D и согласовать: ${url}`;
+  n.hidden = false;
+  n.innerHTML = (localHost() ? `<b>Сейчас ссылка ведёт на этот компьютер (${esc(location.host)}) — клиент её не откроет.</b> Заработает, когда приложение будет на постоянном адресе. Посмотреть, как увидит клиент, можно уже сейчас: ` : 'Ссылка готова: ')
+    + `${ph && !localHost() ? `<a class="btn sm" href="https://wa.me/${ph}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">В WhatsApp клиенту</a>` : ''}
+      <a class="btn sec sm" href="${esc(url)}" target="_blank" rel="noopener">Открыть как клиент</a>
+      <button class="btn sec sm" data-copy>Скопировать</button>`;
+  n.querySelector('[data-copy]').onclick = async e => { try { await navigator.clipboard.writeText(url); e.target.textContent = 'Скопировано'; } catch { prompt('Скопируйте ссылку:', url); } };
+}
 $('#ordView').addEventListener('submit', e => {
   if (e.target.id !== 'ordEditForm') return;
   e.preventDefault();
@@ -4148,68 +4235,218 @@ $('#ordView').addEventListener('submit', e => {
 });
 
 /* ---------- предложение клиенту → PDF ---------- */
-// Эскиз каждого изделия, размеры, цвета, что внутри и итоговая цена. Без себестоимости и деталировки.
-async function offerPagesCanvas(o, r) {
-  const date = new Date().toLocaleDateString('ru-RU'), out = [];
-  const M = 36, R = PDF_W - 36, BOT = PDF_H - 40;
-  let cv, c, y, page = 0;
+// Нарядный документ для клиента и организаций: шапка компании, карточки изделий с эскизом и образцами цвета,
+// цена под ключ, что входит, сроки и гарантия, кнопка-ссылка на 3D-просмотр. Без себестоимости и деталировки.
+const hingeTxt = s => s.type === 'coupe' ? `система купе «${s.coupe === 'prem' ? 'Премиум' : 'Стандарт'}»` : `петли ${s.hinge === 'soft' ? 'с доводчиком' : 'обычные'}`;
+const handleTxt = s => ({ bar: 'ручки-скобы', rail: 'ручки-рейлинги', push: 'без ручек, открытие нажатием' })[s.handle];
+const fillName = f => FILLS.find(x => x.id === f)?.n || f;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+async function offerPagesCanvas(o, r, url) {
+  const now = new Date(), ds = now.toLocaleDateString('ru-RU'), out = [], co = coInfo();
+  const M = 36, R = PDF_W - 36, BOT = PDF_H - 50, ACC = '#e2541b', INK = '#22190f', MUT = '#6f6458', PAN = '#f6f1ea', LINE = '#e6dfd6';
+  let cv, c, y, page = 0, links = [];
   const F = (sz, b = '') => (c.font = `${b} ${sz}px Arial, Helvetica, sans-serif`);
-  const txt = (t, x, yy, sz = 10, b = '', al = 'left', color = '#000') => { F(sz, b); c.fillStyle = color; c.textAlign = al; c.fillText(String(t), x, yy); };
-  const wrap = (t, x, w, sz = 10, b = '', lh = 13) => {         // текст в несколько строк
-    F(sz, b); let line = '';
-    for (const word of String(t).split(' ')) {
-      const test = line ? line + ' ' + word : word;
-      if (c.measureText(test).width > w && line) { txt(line, x, y, sz, b); y += lh; line = word; } else line = test;
-    }
-    if (line) { txt(line, x, y, sz, b); y += lh; }
+  const txt = (t, x, yy, sz = 10, b = '', al = 'left', color = INK) => { F(sz, b); c.fillStyle = color; c.textAlign = al; c.fillText(String(t), x, yy); };
+  const lines = (t, w, sz = 10, b = '') => {                  // разбить текст на строки по ширине
+    F(sz, b); const out = []; let line = '';
+    for (const word of String(t).split(' ')) { const test = line ? line + ' ' + word : word; if (c.measureText(test).width > w && line) { out.push(line); line = word; } else line = test; }
+    if (line) out.push(line); return out;
   };
-  const hr = (yy, col = '#ccc') => { c.strokeStyle = col; c.lineWidth = 0.6; c.beginPath(); c.moveTo(M, yy); c.lineTo(R, yy); c.stroke(); };
+  const box = (x, yy, w, h, rad, fill, stroke) => { c.beginPath(); c.roundRect(x, yy, w, h, rad); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.2; c.stroke(); } };
+  const tick = (x, yy, color = ACC) => { c.strokeStyle = color; c.lineWidth = 1.8; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, yy - 3); c.lineTo(x + 3, yy); c.lineTo(x + 8, yy - 7); c.stroke(); };
   const flush = async () => {
-    txt(`Предложение от ${date} · стр. ${page}`, R, PDF_H - 20, 7.5, '', 'right', '#666');
-    const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.9));
-    out.push({ w: cv.width, h: cv.height, jpg: new Uint8Array(await blob.arrayBuffer()) });
+    c.fillStyle = LINE; c.fillRect(M, PDF_H - 34, R - M, 0.8);
+    txt([co.name, co.phone].filter(Boolean).join(' · ') || 'Коммерческое предложение', M, PDF_H - 20, 8, '', 'left', MUT);
+    txt(`стр. ${page}`, R, PDF_H - 20, 8, '', 'right', MUT);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92));
+    out.push({ w: cv.width, h: cv.height, jpg: new Uint8Array(await blob.arrayBuffer()), links });
+    links = [];
   };
   const newPage = async () => {
     if (cv) await flush();
     cv = document.createElement('canvas'); cv.width = Math.round(PDF_W * PDF_K); cv.height = Math.round(PDF_H * PDF_K);
     c = cv.getContext('2d'); c.scale(PDF_K, PDF_K); c.fillStyle = '#fff'; c.fillRect(0, 0, PDF_W, PDF_H);
-    page++; y = 46;
+    page++; y = 44;
+    if (page > 1) { txt(co.name || 'Коммерческое предложение', M, 30, 9, 'bold', 'left', MUT); txt(`Предложение для: ${o.client}`, R, 30, 9, '', 'right', MUT); }
   };
+  const need = async h => { if (y + h > BOT) await newPage(); };
+
+  // ---- шапка ----
   await newPage();
-  txt('Коммерческое предложение', M, y, 20, 'bold');
-  if (user?.role === 'master' && user.name) txt(user.name, R, y, 11, 'bold', 'right');
-  y += 26;
-  [['Заказчик', o.client], ['Телефон', o.phone], ['Адрес', o.address], ['Дата', date]].filter(([, v]) => v).forEach(([k, v]) => { txt(k, M, y, 10, '', 'left', '#555'); txt(v, M + 80, y, 10, 'bold'); y += 15; });
-  y += 10; hr(y, '#000'); y += 22;
-  const hinge = s => s.type === 'coupe' ? `система купе «${s.coupe === 'prem' ? 'Премиум' : 'Стандарт'}»` : `петли ${s.hinge === 'soft' ? 'с доводчиком' : 'обычные'}`;
-  const handle = s => ({ bar: 'ручки-скобы', rail: 'ручки-рейлинги', push: 'без ручек, открытие нажатием' })[s.handle];
+  box(0, 0, PDF_W, 112, 0, INK);
+  c.fillStyle = ACC; c.fillRect(0, 112, PDF_W, 4);
+  txt(co.name || 'Мебель на заказ', M, 50, 22, 'bold', 'left', '#fff');
+  txt([co.phone, 'мебель по вашим размерам'].filter(Boolean).join('  ·  '), M, 72, 10, '', 'left', '#d9cfc4');
+  txt('КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ', R, 44, 9, 'bold', 'right', ACC);
+  txt(`№ ${String(o.id).slice(-5)}  от ${ds}`, R, 62, 10, '', 'right', '#fff');
+  y = 150;
+  txt('Для', M, y, 10, '', 'left', MUT);
+  txt(o.client, M + 30, y, 15, 'bold');
+  const cl = [o.phone, o.address].filter(Boolean).join(' · ');
+  if (cl) { y += 16; txt(cl, M + 30, y, 10, '', 'left', MUT); }
+  y += 22;
+  for (const l of lines('Мы подготовили для вас мебель точно по вашим размерам. Ниже — эскизы, материалы и стоимость под ключ: с изготовлением, доставкой и установкой.', R - M, 10.5)) { txt(l, M, y, 10.5, '', 'left', INK); y += 15; }
+  y += 10;
+
+  // ---- изделия ----
   for (let i = 0; i < r.items.length; i++) {
-    const s = r.items[i].s, dp = doorPlan(s);
-    const ar = (s.H + 80) / (s.W + 80); let iw = 150, ih = iw * ar; if (ih > 175) { ih = 175; iw = ih / ar; }
-    if (y + Math.max(ih, 110) > BOT) await newPage();
-    const top = y;
+    const it = r.items[i], s = it.s, dp = doorPlan(s);
+    const tx = M + 168, tw = R - tx - 14;
+    const inside = s.fills.map((f, k) => `${k + 1} — ${fillName(f).toLowerCase()}`);
+    const fit = `Двери: ${dp.k} шт., ${hingeTxt(s)}${s.type === 'swing' ? ', ' + handleTxt(s) : ''}`;
+    const fitL = lines(fit, tw, 9.5), insL = lines('Внутри: ' + inside.join('; '), tw, 9.5);
+    const ar = (s.H + 80) / (s.W + 80); let iw = 130, ih = iw * ar; if (ih > 132) { ih = 132; iw = ih / ar; }
+    const th = 26 + 16 + 34 + (fitL.length + insL.length) * 13 + 8;
+    const h = Math.max(ih + 24, th + 12);
+    await need(h + 12);
+    box(M, y, R - M, h, 12, PAN);
+    box(M + 10, y + 10, 148, h - 20, 9, '#fff');
     const img = await svgImage(miniSvg(s), Math.round(iw * PDF_K), Math.round(ih * PDF_K));
-    c.drawImage(img, M + (150 - iw) / 2, top - 8, iw, ih);
-    const x = M + 175, w = R - x;
-    y = top + 4;
-    txt(`${i + 1}. ${r.items[i].name}`, x, y, 13, 'bold'); y += 18;
-    const lines = [
-      `${s.type === 'coupe' ? 'Шкаф-купе' : 'Распашной шкаф'}, ширина ${s.W} × высота ${s.H} × глубина ${s.D} мм`,
-      `Корпус: ${col(s.body).n}. Фасады: ${col(s.facade).n}${s.type === 'coupe' && s.doorFill !== 'ldsp' ? (s.doorFill === 'mirror' ? ', зеркало' : ', ЛДСП и зеркало') : ''}`,
-      `Двери: ${dp.k} шт., ${hinge(s)}${s.type === 'swing' ? ', ' + handle(s) : ''}`,
-      `Внутри: ${s.fills.map((f, k) => `${k + 1} — ${FILLS.find(x => x.id === f).n.toLowerCase()}`).join('; ')}`,
-    ];
-    for (const l of lines) { wrap(l, x, w, 10, '', 13); y += 3; }
-    y = Math.max(y, top + ih - 8) + 14; hr(y - 8); y += 10;
+    c.drawImage(img, M + 10 + (148 - iw) / 2, y + (h - ih) / 2, iw, ih);
+    let ty = y + 26;
+    c.fillStyle = ACC; c.beginPath(); c.arc(tx + 9, ty - 5, 9, 0, Math.PI * 2); c.fill();
+    txt(String(i + 1), tx + 9, ty - 1.5, 10, 'bold', 'center', '#fff');
+    txt(it.name, tx + 26, ty, 14, 'bold');
+    ty += 17;
+    txt(`${s.type === 'coupe' ? 'Шкаф-купе' : 'Распашной шкаф'} · ${s.W} × ${s.H} × ${s.D} мм`, tx, ty, 10, '', 'left', MUT);
+    ty += 20;
+    // образцы цвета
+    let sx = tx;
+    for (const [lbl, id] of [['Корпус', s.body], ['Фасады', s.facade]]) {
+      const cc = col(id);
+      c.fillStyle = cc.c; c.beginPath(); c.arc(sx + 7, ty - 4, 7, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#0003'; c.lineWidth = 0.6; c.stroke();
+      const t = `${lbl}: ${cc.n}`; txt(t, sx + 19, ty, 10); F(10); sx += 19 + c.measureText(t).width + 16;
+    }
+    ty += 18;
+    for (const l of insL) { txt(l, tx, ty, 9.5); ty += 13; }
+    for (const l of fitL) { txt(l, tx, ty, 9.5, '', 'left', MUT); ty += 13; }
+    y += h + 12;
   }
-  if (y + 90 > BOT) await newPage();
-  y += 6;
-  txt('Стоимость заказа', M, y, 12, 'bold'); txt(money(r.total), R, y + 2, 20, 'bold', 'right'); y += 24;
-  F(9);
-  wrap('В стоимость входят материалы, фурнитура, изготовление, доставка и сборка. Окончательная цена — после замера на месте.', M, R - M, 9, '', 12);
+
+  // ---- цена ---- (блоки переносятся на новую страницу по одному)
+  await need(100);
+  y += 4;
+  box(M, y, R - M, 78, 14, ACC);
+  txt('Стоимость под ключ', M + 18, y + 30, 13, 'bold', 'left', '#fff');
+  txt('материалы, изготовление, доставка, сборка и установка', M + 18, y + 50, 9, '', 'left', '#ffe3d6');
+  txt(money(r.total), R - 18, y + 48, 28, 'bold', 'right', '#fff');
+  y += 100;
+  await need(50);
+  // что входит
+  const inc = ['Материалы и фурнитура', 'Изготовление по вашим размерам', 'Доставка и подъём', 'Сборка и установка'];
+  inc.forEach((t, k) => { const x = M + (k % 2) * ((R - M) / 2), yy = y + Math.floor(k / 2) * 18; tick(x, yy); txt(t, x + 14, yy, 10.5); });
+  y += 2 * 18 + 14;
+  await need(70);
+  // сроки и гарантия
+  const tiles = [co.days && ['Изготовление', `${co.days} ${plural(co.days, 'день', 'дня', 'дней')}`], co.warranty && ['Гарантия', `${co.warranty} мес.`],
+    ['Предложение действует', 'до ' + addDays(now, co.valid || 14).toLocaleDateString('ru-RU')]].filter(Boolean);
+  const tw = (R - M - (tiles.length - 1) * 10) / tiles.length;
+  tiles.forEach(([a, b], k) => { const x = M + k * (tw + 10); box(x, y, tw, 52, 10, null, LINE); txt(a, x + 12, y + 20, 9, '', 'left', MUT); txt(b, x + 12, y + 39, 13, 'bold'); });
+  y += 70;
+  // ссылка на просмотр в 3D
+  if (url) {
+    await need(60);
+    box(M, y, R - M, 42, 21, null, ACC);
+    txt('Посмотреть мебель в 3D и согласовать онлайн  →', PDF_W / 2, y + 26, 12, 'bold', 'center', ACC);
+    links.push({ x: M, y, w: R - M, h: 42, url });
+    y += 58;
+  }
+  await need(30);
+  for (const l of lines('Окончательная стоимость фиксируется после замера на месте. Цвета на эскизах примерные — образцы покажем вживую.', R - M, 9)) { txt(l, M, y, 9, '', 'left', MUT); y += 13; }
   await flush();
   return out;
 }
+
+/* ---------- моя компания: для предложений клиенту ---------- */
+let CO = ld('mk.company', { name: '', phone: '', days: 14, warranty: 12, valid: 14 });
+const coInfo = () => ({ name: CO.name || (user?.role === 'master' ? user.name : ''), phone: CO.phone, days: +CO.days || 0, warranty: +CO.warranty || 0, valid: +CO.valid || 14 });
+function renderCompany() {
+  const f = [['name', 'Название компании', 'text', 'Например: Панда Мебель'], ['phone', 'Телефон и WhatsApp для клиентов', 'tel', '+996 700 123 456'],
+    ['days', 'Срок изготовления, дней', 'number', ''], ['warranty', 'Гарантия, месяцев', 'number', ''], ['valid', 'Предложение действует, дней', 'number', '']];
+  $('#coBody').innerHTML = `<h3>Моя компания</h3><p class="note">Эти данные видит клиент в предложении: в PDF и на странице по ссылке.</p>
+    <div class="pgrid">${f.map(([k, l, t, ph]) => `<label>${l}<input type="${t}" ${t === 'number' ? 'inputmode="numeric" min="0"' : ''} data-co="${k}" value="${esc(CO[k] ?? '')}" placeholder="${ph}"></label>`).join('')}</div>`;
+}
+$('#coBody').addEventListener('input', e => { const k = e.target.dataset.co; if (!k) return; CO[k] = e.target.type === 'number' ? Math.max(0, +e.target.value || 0) : e.target.value.slice(0, 80); sv('mk.company', CO); });
+
+/* ---------- предложение по ссылке ----------
+   Всё предложение (изделия, цена, компания) упаковано в саму ссылку — после #offer=.
+   Сервер для этого не нужен, и ссылка работает и в демо-версии. */
+const b64e = u8 => { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64d = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+async function packOffer(obj) {
+  const raw = new TextEncoder().encode(JSON.stringify(obj));
+  if (!window.CompressionStream) return 'j' + b64e(raw);
+  const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+  return 'z' + b64e(z);
+}
+async function unpackOffer(s) {
+  const bytes = b64d(s.slice(1));
+  const raw = s[0] === 'z' ? new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : bytes;
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+async function offerLink(o, r) {
+  const co = coInfo();
+  const d = { v: 1, co: { n: co.name, ph: co.phone, d: co.days, w: co.warranty }, c: o.client, no: String(o.id).slice(-5), dt: new Date().toISOString().slice(0, 10), vd: co.valid,
+    t: Math.round(r.total), it: r.items.map(it => ({ n: it.name, s: it.s })) };
+  return location.origin + location.pathname + '#offer=' + await packOffer(d);
+}
+const localHost = () => /^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname) || location.protocol === 'file:';
+
+// Страница предложения для клиента: 3D, что внутри, цена, сроки, кнопки «Согласен» и «Позвонить»
+let ofData = null, ofSel = 0, ofOpen = false, ofV3 = null;
+async function showOffer(packed) {
+  document.body.classList.add('offer-mode');
+  $('#welcome').hidden = true;
+  const el = $('#offerPage'); el.hidden = false;
+  try { ofData = await unpackOffer(packed); ofData.it = ofData.it.map(x => ({ n: String(x.n || ''), s: normalizeProject(x.s) })); }
+  catch { el.innerHTML = '<div class="ofp"><h1>Ссылка повреждена</h1><p>Попросите мастера отправить её ещё раз.</p></div>'; return; }
+  renderOffer();
+}
+function renderOffer() {
+  const d = ofData, it = d.it[ofSel], s = it.s, dp = doorPlan(s), co = d.co || {};
+  const until = addDays(new Date(d.dt), d.vd || 14).toLocaleDateString('ru-RU');
+  const ph = phoneDigits(co.ph);
+  const msg = encodeURIComponent(`Здравствуйте! Я ${d.c}, по предложению № ${d.no}. Хочу заказать.`);
+  $('#offerPage').innerHTML = `<div class="ofp">
+    <header class="ofh"><div><b>${esc(co.n || 'Мебель на заказ')}</b><small>Предложение № ${esc(d.no)} от ${new Date(d.dt).toLocaleDateString('ru-RU')}</small></div></header>
+    <h1>${esc(d.c)}, вот ваша мебель</h1>
+    <p class="oflead">Сделана точно по вашим размерам. Покрутите её пальцем и откройте двери, чтобы заглянуть внутрь.</p>
+    ${d.it.length > 1 ? `<div class="chips ofsel">${d.it.map((x, i) => `<button data-of="${i}" aria-pressed="${i === ofSel}">${esc(x.n)}</button>`).join('')}</div>` : ''}
+    <div class="of3d"><div id="of3d"></div><div class="ofpic" id="ofPic">${miniSvg(s)}</div>
+      <button class="btn ofdoor" id="ofDoor">${ofOpen ? 'Закрыть двери' : 'Открыть двери'}</button></div>
+    <section class="ofcard">
+      <h2>${esc(it.n)}</h2>
+      <p class="ofmut">${s.type === 'coupe' ? 'Шкаф-купе' : 'Распашной шкаф'}</p>
+      <div class="ofdims">${[['Ширина', s.W], ['Высота', s.H], ['Глубина', s.D]].map(([a, b]) => `<div><small>${a}</small><b>${b} мм</b></div>`).join('')}</div>
+      <div class="ofcols">${[['Корпус', s.body], ['Фасады', s.facade]].map(([a, id]) => `<div><i style="background:${col(id).c}"></i><span><small>${a}</small>${esc(col(id).n)}</span></div>`).join('')}</div>
+      <h3>Что внутри</h3>
+      <ol class="ofins">${s.fills.map(f => `<li>${esc(fillName(f))}</li>`).join('')}</ol>
+      <p class="ofmut">Двери: ${dp.k} шт., ${hingeTxt(s)}${s.type === 'swing' ? ', ' + handleTxt(s) : ''}</p>
+    </section>
+    <section class="ofprice">
+      <small>Стоимость под ключ${d.it.length > 1 ? ` · ${d.it.length} ${plural(d.it.length, 'изделие', 'изделия', 'изделий')}` : ''}</small>
+      <b>${money(d.t)}</b>
+      <ul>${['Материалы и фурнитура', 'Изготовление по вашим размерам', 'Доставка и подъём', 'Сборка и установка'].map(x => `<li>${x}</li>`).join('')}</ul>
+    </section>
+    <div class="ofterms">${[co.d && ['Изготовление', `${co.d} ${plural(co.d, 'день', 'дня', 'дней')}`], co.w && ['Гарантия', `${co.w} мес.`], ['Действует до', until]].filter(Boolean).map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>
+    <section class="ofsteps"><h3>Как всё будет</h3><ol>
+      <li><b>Замер</b><span>Приедем и уточним размеры на месте</span></li>
+      <li><b>Изготовление</b><span>${co.d ? `${co.d} ${plural(co.d, 'день', 'дня', 'дней')} на производстве` : 'На нашем производстве'}</span></li>
+      <li><b>Доставка и установка</b><span>Привезём, соберём и уберём за собой</span></li></ol></section>
+    <p class="ofmut ofsmall">Окончательная стоимость фиксируется после замера. Цвета на экране примерные — образцы покажем вживую.</p>
+    ${ph ? `<div class="ofcta"><a class="btn" href="https://wa.me/${ph}?text=${msg}" target="_blank" rel="noopener">Согласен — написать в WhatsApp</a><a class="btn sec" href="tel:+${ph}">Позвонить</a></div>` : ''}
+  </div>`;
+  // 3D: если не загрузится, остаётся эскиз
+  const box3d = $('#of3d');
+  const show = () => { if (!ofV3) return; $('#ofPic').hidden = true; box3d.hidden = false; ofV3.update(s, { open: ofOpen, things: true }); };
+  if (ofV3) { box3d.replaceWith(ofV3.el); ofV3.el.id = 'of3d'; show(); }
+  else load3dMod().then(m => { const el = $('#of3d'); ofV3 = m.create3D(el, {}); ofV3.el = el; show(); }).catch(() => {});
+}
+$('#offerPage').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.of) { ofSel = +b.dataset.of; ofOpen = false; renderOffer(); }
+  else if (b.id === 'ofDoor') { ofOpen = !ofOpen; b.textContent = ofOpen ? 'Закрыть двери' : 'Открыть двери'; ofV3?.update(ofData.it[ofSel].s, { open: ofOpen, things: true }); }
+});
 
 /* ================= приветствие ================= */
 // Показывается при каждом открытии приложения: заказчик или компания.
@@ -4226,9 +4463,8 @@ $('#mMode').onclick = () => showWelcome();
 $('#wLogin').onclick = () => { closeWelcome(); if (!mode) setMode('client', true); authMode = 'login'; location.hash = 'orders'; renderOrders(); };
 
 if (mode === 'company') adv = true;
-showWelcome();
-renderStep();
-route();
+if (location.hash.startsWith('#offer=')) showOffer(location.hash.slice(7));
+else { showWelcome(); renderStep(); route(); }
 if (hasToken()) api('GET', '/api/me').then(r => onLogin(r.user)).catch(() => {});
 
 // Установка как приложение (PWA)

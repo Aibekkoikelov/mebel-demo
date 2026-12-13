@@ -1866,7 +1866,7 @@ function floorCanvases() {
   c.width = b.width = W; c.height = b.height = H;
   const g = c.getContext('2d'), gb = b.getContext('2d');
   gb.fillStyle = '#fff'; gb.fillRect(0, 0, W, H);
-  const base = hexRgb('#bba68d');
+  const base = hexRgb('#c3a57f');   // натуральный дуб
   // прямоугольник с переносом через верх/низ плитки
   const rectWrap = (ctx, x, y, w, h) => { y = ((y % H) + H) % H; ctx.fillRect(x, y, w, Math.min(h, H - y)); if (y + h > H) ctx.fillRect(x, 0, w, y + h - H); };
   for (let i = 0; i < cols; i++) {
@@ -1895,30 +1895,110 @@ function floorCanvases() {
   return [c, b];
 }
 
-// Обои: одна плитка = один рулон шириной 1,06 м (и 1,06 м по высоте, бесшовно повторяется).
-// Две чередующиеся полосы тёплого бежевого, тонкие светлые полоски на стыках,
-// фактура «под лён» и еле заметный шов между рулонами.
-const WALLPAPER_TILE = 1.06;
-function wallpaperCanvas() {
+// Стена: тёплая матовая краска по штукатурке. Одна плитка = 2 × 2 м, бесшовно повторяется.
+const WALL_TILE = 2;
+function wallCanvas() {
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d'), img = g.createImageData(S, S), px = img.data, R = rnd(1306);
-  const A = hexRgb('#d8c9b3'), B = hexRgb('#cdbca4'), PIN = hexRgb('#efe4d2');
-  const stripes = 8, sw = S / stripes; // 8 полос по ~13 см
-  const rowN = Float32Array.from({ length: S }, () => R() - 0.5); // нити по горизонтали
-  const colN = Float32Array.from({ length: S }, () => R() - 0.5); // нити по вертикали
+  const g = c.getContext('2d'), img = g.createImageData(S, S), px = img.data, R = rnd(1306), TAU = Math.PI * 2;
+  const [r0, g0, b0] = hexRgb('#e3d9cc');
+  const ph = Array.from({ length: 6 }, () => R() * TAU);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const k = Math.floor(x / sw), fx = x - k * sw;
-    let col = k % 2 ? B : A;
-    // тонкие светлые полоски по краям тёмной полосы
-    if (k % 2 && (Math.abs(fx - 3) < 1.2 || Math.abs(fx - (sw - 4)) < 1.2)) col = PIN;
-    // лён: перекрестие нитей + мелкий шум
-    let l = 1 + rowN[y] * 0.035 + colN[x] * 0.03 + (R() - 0.5) * 0.03;
-    if (x < 1) l *= 0.93; // шов между рулонами
+    const fx = x / S, fy = y / S;
+    // крупные пятна валика и мелкое зерно штукатурки
+    const mott = Math.sin(TAU * (2 * fx + fy) + ph[0]) * Math.sin(TAU * (3 * fy - fx) + ph[1]) * 0.018
+      + Math.sin(TAU * (5 * fx + 4 * fy) + ph[2]) * Math.sin(TAU * (7 * fy - 3 * fx) + ph[3]) * 0.01;
+    const l = 1 + mott + (R() - 0.5) * 0.035;
     const i = (y * S + x) * 4;
-    px[i] = Math.min(255, col[0] * l); px[i + 1] = Math.min(255, col[1] * l); px[i + 2] = Math.min(255, col[2] * l); px[i + 3] = 255;
+    px[i] = Math.min(255, r0 * l); px[i + 1] = Math.min(255, g0 * l); px[i + 2] = Math.min(255, b0 * l); px[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
   return c;
+}
+
+/* ---------- уют в комнате: ковёр, растение, картина ---------- */
+// Ковёр: светлая шерсть с ворсом и двойной каймой.
+function rugCanvas() {
+  const W = 512, H = 340, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), R = rnd(777);
+  g.fillStyle = '#e9e1d3'; g.fillRect(0, 0, W, H);
+  const img = g.getImageData(0, 0, W, H), px = img.data;
+  for (let i = 0; i < px.length; i += 4) { const l = 1 + (R() - 0.5) * 0.09; px[i] *= l; px[i + 1] *= l; px[i + 2] *= l; }
+  g.putImageData(img, 0, 0);
+  g.strokeStyle = 'rgba(150,120,90,0.55)'; g.lineWidth = 6; g.strokeRect(26, 26, W - 52, H - 52);
+  g.strokeStyle = 'rgba(150,120,90,0.35)'; g.lineWidth = 2; g.strokeRect(42, 42, W - 84, H - 84);
+  return c;
+}
+// Картина: спокойная абстракция в тёплых тонах.
+function artCanvas() {
+  const W = 360, H = 520, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f1e9dc'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#c9805c'; g.beginPath(); g.arc(W * 0.6, H * 0.36, W * 0.24, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#8f9f86'; g.beginPath(); g.moveTo(W * 0.12, H * 0.92); g.lineTo(W * 0.12, H * 0.62);
+  g.arc(W * 0.36, H * 0.62, W * 0.24, Math.PI, 0); g.lineTo(W * 0.6, H * 0.92); g.fill();
+  g.fillStyle = '#d9b99a'; g.fillRect(W * 0.55, H * 0.7, W * 0.33, H * 0.22);
+  g.strokeStyle = '#3b3029'; g.lineWidth = 3; g.beginPath(); g.moveTo(W * 0.1, H * 0.55); g.bezierCurveTo(W * 0.4, H * 0.45, W * 0.6, H * 0.62, W * 0.9, H * 0.5); g.stroke();
+  return c;
+}
+function makeDecor() {
+  const R = rnd(2024), grp = new THREE.Group();
+  const lambert = (color, rough = 0.7, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, ...extra });
+  // растение в керамическом горшке
+  const plant = new THREE.Group();
+  const potM = lambert('#efe9e0', 0.45);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.115, 0.34, 40), potM);
+  pot.position.y = 0.17; pot.castShadow = pot.receiveShadow = true;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.008, 8, 40), potM);
+  rim.rotation.x = Math.PI / 2; rim.position.y = 0.34;
+  const soil = new THREE.Mesh(new THREE.CircleGeometry(0.14, 32), lambert('#3a2a1e', 1));
+  soil.rotation.x = -Math.PI / 2; soil.position.y = 0.325;
+  plant.add(pot, rim, soil);
+  const leafShape = new THREE.Shape();
+  leafShape.moveTo(0, 0); leafShape.quadraticCurveTo(0.6, 0.35, 0, 1); leafShape.quadraticCurveTo(-0.6, 0.35, 0, 0);
+  const greens = ['#4d7a45', '#5b8a4f', '#41693c', '#6a9659'].map(cl => lambert(cl, 0.55, { side: THREE.DoubleSide }));
+  const stemM = lambert('#557a42', 0.8);
+  for (let k = 0; k < 18; k++) {
+    const len = 0.2 + R() * 0.16, wid = len * (0.55 + R() * 0.2), stem = 0.18 + R() * 0.5, tilt = 0.15 + R() * 0.75;
+    const geo = new THREE.ShapeGeometry(leafShape, 8);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {                         // масштаб, изгиб листа дугой и «желобок» по жилке
+      const x = pos.getX(i) * wid, y = pos.getY(i) * len;
+      pos.setXYZ(i, x, y, 0.9 * y * y / len * 0.5 + Math.abs(x) * 0.25);
+    }
+    geo.computeVertexNormals();
+    const pivot = new THREE.Group();
+    pivot.rotation.order = 'YXZ'; pivot.rotation.y = R() * Math.PI * 2; pivot.rotation.x = tilt;
+    pivot.position.set((R() - 0.5) * 0.08, 0.33, (R() - 0.5) * 0.08);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, stem, 5), stemM);
+    st.position.y = stem / 2;
+    const leaf = new THREE.Mesh(geo, greens[k % greens.length]);
+    leaf.position.y = stem - 0.01; leaf.rotation.x = 0.25 + R() * 0.4;
+    leaf.castShadow = true;
+    pivot.add(st, leaf); plant.add(pivot);
+  }
+  // картина в тонкой чёрной раме с паспарту
+  const pic = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.76, 0.025), lambert('#2b2622', 0.5));
+  frame.castShadow = true;
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), lambert('#f7f3ec', 0.8));
+  mat.position.z = 0.0131;
+  const artT = new THREE.CanvasTexture(artCanvas()); artT.colorSpace = THREE.SRGBColorSpace;
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.49), new THREE.MeshStandardMaterial({ map: artT, roughness: 0.85 }));
+  art.position.z = 0.0133;
+  pic.add(frame, mat, art);
+  // ковёр
+  const rugT = new THREE.CanvasTexture(rugCanvas()); rugT.colorSpace = THREE.SRGBColorSpace;
+  const rug = new THREE.Mesh(new THREE.BoxGeometry(1, 0.008, 1), [lambert('#d8ccb9', 1), lambert('#d8ccb9', 1), new THREE.MeshStandardMaterial({ map: rugT, roughness: 1 }), lambert('#d8ccb9', 1), lambert('#d8ccb9', 1), lambert('#d8ccb9', 1)]);
+  rug.receiveShadow = true;
+  grp.add(plant, pic, rug);
+  // расставить вокруг шкафа (в метрах; wz — плоскость стены)
+  grp.place = (W, H, D, wz) => {
+    plant.position.set(-W / 2 - 0.5, 0, wz + 0.26);
+    pic.position.set(-W / 2 - 0.85 - 0.28, Math.min(1.55, Math.max(1.25, H * 0.6)), wz + 0.013);
+    const rw = Math.min(2.4, Math.max(1.6, W + 0.4)), rd = 1.1;
+    rug.scale.set(rw, 1, rd); rug.position.set(-0.15, 0.004, D / 2 + 0.3 + rd / 2);
+  };
+  return grp;
 }
 
 // Мягкая «контактная» тень вокруг прямоугольника w×h (в метрах) с полем m: чёрный с прозрачностью.
@@ -1994,13 +2074,13 @@ function create3D(container, { onSection } = {}) {
 
   const scene = new THREE.Scene();
   try { if (localStorage.getItem('mk.debug3d')) window.__scene = scene; } catch {}   // для отладки
-  scene.background = new THREE.Color('#d6cbbb');
+  scene.background = new THREE.Color('#d9d0c4');
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.55;
 
   // свет: мягкий общий + солнце из окна слева для теней
-  scene.add(new THREE.HemisphereLight('#fffaf2', '#b9ae9f', 0.6));
+  scene.add(new THREE.HemisphereLight('#fff0dc', '#c2a888', 0.7));
   const sun = new THREE.DirectionalLight('#fff4e5', 1.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -2025,10 +2105,11 @@ function create3D(container, { onSection } = {}) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM, ROOM), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(ROOM, 6),
-    new THREE.MeshStandardMaterial({ map: tex(wallpaperCanvas(), ROOM / WALLPAPER_TILE, 6 / WALLPAPER_TILE), roughness: 0.9 }));
+    new THREE.MeshStandardMaterial({ map: tex(wallCanvas(), ROOM / WALL_TILE, 6 / WALL_TILE), roughness: 0.95 }));
   wall.position.y = 3; wall.receiveShadow = true;
-  scene.add(floor, wall);
-  scene.fog = new THREE.Fog('#d6cbbb', 9, 24);
+  const decor = makeDecor();
+  scene.add(floor, wall, decor);
+  scene.fog = new THREE.Fog('#d9d0c4', 9, 24);
   const skirtM = new THREE.MeshStandardMaterial({ color: '#f3f0ea', roughness: 0.5 });
   const shadowMat = canvas => new THREE.MeshBasicMaterial({
     color: '#1d140c', alphaMap: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false,
@@ -2052,6 +2133,7 @@ function create3D(container, { onSection } = {}) {
     wallSh.position.set(0, H / 2, wz + 0.001);
     roomDyn.add(floorSh, wallSh);
     scene.add(roomDyn);
+    decor.place(W, H, D, wz);
   }
 
   const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
@@ -3820,9 +3902,12 @@ function saveProject() {
 }
 
 // Маленький эскиз шкафа для карточки: фасад с дверями.
-function miniSvg(p) {
+// dims: с габаритными размерами (ширина снизу, высота справа) — для предложения клиенту
+const miniBox = (s, dims) => { const fs = Math.max(s.W, s.H) * 0.055, d = dims ? fs * 2.6 : 0; return { fs, x: -40, y: -40, w: s.W + 80 + d, h: s.H + 80 + d }; };
+function miniSvg(p, dims = false) {
   const s = normalizeProject(p), g = geom(s), dp = doorPlan(s), fc = col(s.facade).c, bc = col(s.body).c, ed = shade(fc, -60);
-  let o = `<svg viewBox="-40 -40 ${s.W + 80} ${s.H + 80}" aria-hidden="true"><rect x="0" y="0" width="${s.W}" height="${s.H}" fill="${bc}" stroke="${shade(bc, -80)}" stroke-width="16"/>`;
+  const bx = miniBox(s, dims);
+  let o = `<svg viewBox="${bx.x} ${bx.y} ${bx.w} ${bx.h}" aria-hidden="true"><rect x="0" y="0" width="${s.W}" height="${s.H}" fill="${bc}" stroke="${shade(bc, -80)}" stroke-width="16"/>`;
   const top = 0, h = s.H - PL;
   if (dp.coupe) {
     for (let i = 0; i < dp.k; i++) {
@@ -3836,7 +3921,17 @@ function miniSvg(p) {
       if (s.handle !== 'push') { const hx = handleOnRight(dp, i) ? x + dp.dw - 60 : x + 60; o += `<line x1="${hx}" y1="${h / 2 - 120}" x2="${hx}" y2="${h / 2 + 120}" stroke="${ed}" stroke-width="22" stroke-linecap="round"/>`; }
     }
   }
-  return o + `<rect x="0" y="${s.H - PL}" width="${s.W}" height="${PL}" fill="${shade(bc, -30)}"/></svg>`;
+  o += `<rect x="0" y="${s.H - PL}" width="${s.W}" height="${PL}" fill="${shade(bc, -30)}"/>`;
+  if (dims) {                                         // размерные линии с засечками и подписями в мм
+    const f = bx.fs, sw = f * 0.09, k = f * 0.35, c = '#4a3f35', yb = s.H + f * 1.0, xr = s.W + f * 1.0;
+    const tick = (x, y) => `<line x1="${x - k}" y1="${y + k}" x2="${x + k}" y2="${y - k}" stroke="${c}" stroke-width="${sw * 1.6}"/>`;
+    o += `<g stroke="${c}" stroke-width="${sw}"><line x1="0" y1="${s.H + f * 0.3}" x2="0" y2="${yb + k}"/><line x1="${s.W}" y1="${s.H + f * 0.3}" x2="${s.W}" y2="${yb + k}"/><line x1="0" y1="${yb}" x2="${s.W}" y2="${yb}"/>`
+      + `<line x1="${s.W + f * 0.3}" y1="0" x2="${xr + k}" y2="0"/><line x1="${s.W + f * 0.3}" y1="${s.H}" x2="${xr + k}" y2="${s.H}"/><line x1="${xr}" y1="0" x2="${xr}" y2="${s.H}"/></g>`
+      + tick(0, yb) + tick(s.W, yb) + tick(xr, 0) + tick(xr, s.H)
+      + `<g font-family="Arial, sans-serif" font-size="${f}" font-weight="700" fill="${c}" text-anchor="middle"><text x="${s.W / 2}" y="${yb + f * 1.15}">${s.W}</text>`
+      + `<text transform="translate(${xr + f * 1.25} ${s.H / 2}) rotate(-90)">${s.H}</text></g>`;
+  }
+  return o + '</svg>';
 }
 function projCard(id, n, sub, p, extra = '') {
   const s = normalizeProject(p);
@@ -4295,13 +4390,13 @@ async function offerPagesCanvas(o, r, url) {
     const inside = s.fills.map((f, k) => `${k + 1} — ${fillName(f).toLowerCase()}`);
     const fit = `Двери: ${dp.k} шт., ${hingeTxt(s)}${s.type === 'swing' ? ', ' + handleTxt(s) : ''}`;
     const fitL = lines(fit, tw, 9.5), insL = lines('Внутри: ' + inside.join('; '), tw, 9.5);
-    const ar = (s.H + 80) / (s.W + 80); let iw = 130, ih = iw * ar; if (ih > 132) { ih = 132; iw = ih / ar; }
+    const mb = miniBox(s, true), ar = mb.h / mb.w; let iw = 136, ih = iw * ar; if (ih > 140) { ih = 140; iw = ih / ar; }
     const th = 26 + 16 + 34 + (fitL.length + insL.length) * 13 + 8;
     const h = Math.max(ih + 24, th + 12);
     await need(h + 12);
     box(M, y, R - M, h, 12, PAN);
     box(M + 10, y + 10, 148, h - 20, 9, '#fff');
-    const img = await svgImage(miniSvg(s), Math.round(iw * PDF_K), Math.round(ih * PDF_K));
+    const img = await svgImage(miniSvg(s, true), Math.round(iw * PDF_K), Math.round(ih * PDF_K));
     c.drawImage(img, M + 10 + (148 - iw) / 2, y + (h - ih) / 2, iw, ih);
     let ty = y + 26;
     c.fillStyle = ACC; c.beginPath(); c.arc(tx + 9, ty - 5, 9, 0, Math.PI * 2); c.fill();
@@ -4412,7 +4507,7 @@ function renderOffer() {
     <h1>${esc(d.c)}, вот ваша мебель</h1>
     <p class="oflead">Сделана точно по вашим размерам. Покрутите её пальцем и откройте двери, чтобы заглянуть внутрь.</p>
     ${d.it.length > 1 ? `<div class="chips ofsel">${d.it.map((x, i) => `<button data-of="${i}" aria-pressed="${i === ofSel}">${esc(x.n)}</button>`).join('')}</div>` : ''}
-    <div class="of3d"><div id="of3d"></div><div class="ofpic" id="ofPic">${miniSvg(s)}</div>
+    <div class="of3d"><div id="of3d"></div><div class="ofpic" id="ofPic">${miniSvg(s, true)}</div>
       <button class="btn ofdoor" id="ofDoor">${ofOpen ? 'Закрыть двери' : 'Открыть двери'}</button></div>
     <section class="ofcard">
       <h2>${esc(it.n)}</h2>

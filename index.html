@@ -1518,7 +1518,7 @@ function build(s, P = DEFAULT_PRICES) {
   add('Боковина', s.H, s.D, 2, 'body', [1, 0]);
   add('Крыша', s.W - 2 * T, s.D - c.topBack, 1, 'body', [1, 0]);
   add('Дно', s.W - 2 * T, s.D - c.topBack, 1, 'body', [1, 0]);
-  add('Цоколь', s.W - 2 * T, PL, 2, 'body', [1, 0]);
+  add('Цоколь', s.W - 2 * T, PL, 1, 'body', [1, 0]);   // один, спереди
   add('Перегородка', g.Hi, g.Dint - c.partBack, g.n - 1, 'body', [1, 0]);
 
   // наполнение считаем по каждому отделению: они бывают разной ширины
@@ -1708,7 +1708,6 @@ const HOLE = {
   ce: { n: 'Конфирмат: в торец Ø5, глубина 50', c: '#d8342a' },
   sp: { n: 'Полкодержатель: Ø5, глубина 10', c: '#1d6fd6' },
   hc: { n: 'Петля: чашка Ø35, глубина 12', c: '#e8731e' },
-  hp: { n: 'Планка петли: Ø5, глубина 10 (2 шт., шаг 32)', c: '#e8731e' },
   rh: { n: 'Штангодержатель: центр крепления', c: '#1f9a5e' },
   hd: { n: 'Ручка: Ø5 насквозь', c: '#7a4fd0' },
 };
@@ -1718,6 +1717,8 @@ const along = len => {
   const n = Math.max(2, Math.ceil((len - 100) / 300) + 1);
   return [...Array(n)].map((_, i) => Math.round(50 + i * (len - 100) / (n - 1)));
 };
+// по два конфирмата на соединение: 50 мм от переднего и заднего края (так собирают в цеху)
+const pair = len => [50, Math.round(len - 50)];
 // высоты петель от низа двери: 100 мм от верха и низа, остальные поровну (как в 3D)
 const hingeYs = dh => { const n = hingesPer(dh); return [...Array(n)].map((_, k) => Math.round(100 + k * (dh - 200) / (n - 1))); };
 // межосевое расстояние ручки
@@ -1727,14 +1728,14 @@ function drillPlan(s) {
   const c = construct(), g = geom(s), dp = doorPlan(s), W = s.W, H = s.H, D = s.D, Hi = g.Hi, Wi = W - 2 * T;
   const coupe = s.type === 'coupe', Dint = g.Dint, n = g.n;
   const dT = D - c.topBack, dP = Dint - c.partBack, sd = Dint - c.shelfBack, offF = D - dP;
-  const plV = PL >= 90 ? [Math.round(PL / 2 - 25), Math.round(PL / 2 + 25)] : [Math.round(PL / 2)];
+  const plV = [Math.round(PL / 2)];                               // цоколь: по одному конфирмату с каждой боковины
   const panels = [];
   const panel = o => { o.holes = []; o.lines = []; panels.push(o); return o; };
   const X = (a, b) => a; // для читаемости
   const L0 = -W / 2;
 
   // ---- корпус ----
-  const side = (id, label, x, nx) => panel({ id, name: 'Боковина', label, w: D, h: H, stage: 'sides', view: 'внутренняя сторона',
+  const side = (id, label, x, nx) => panel({ id, name: 'Боковина', label, w: D, h: H, stage: 'sides', view: 'внутренняя сторона · высоты от низа боковины (от пола)',
     O: [x, 0, D / 2], U: [0, 0, -1], V: [0, 1, 0], N: [nx, 0, 0] });
   const sideL = side('sideL', 'Боковина левая', L0 + T, 1), sideR = side('sideR', 'Боковина правая', -L0 - T, -1);
   const flat = (id, name, label, y, stage) => panel({ id, name, label, w: Wi, h: dT, stage, view: 'вид сверху, перед — внизу',
@@ -1742,28 +1743,26 @@ function drillPlan(s) {
   const top = flat('top', 'Крыша', 'Крыша', H, 'sides'), bot = flat('bot', 'Дно', 'Дно', PL + T, 'base');
   const plinth = (id, label, z) => panel({ id, name: 'Цоколь', label, w: Wi, h: PL, stage: 'base', view: 'вид спереди',
     O: [L0 + T, 0, z], U: [1, 0, 0], V: [0, 1, 0], N: [0, 0, 1] });
-  const plF = plinth('plF', 'Цоколь передний', D / 2), plB = plinth('plB', 'Цоколь задний', -D / 2 + 30 + T);
-  const plBu = D - 30 - T / 2;                                   // ось заднего цоколя от переднего края
+  const plF = plinth('plF', 'Цоколь', D / 2);                    // цоколь один — спереди
 
   for (const p of [sideL, sideR]) {
-    along(dT).forEach(u => { p.holes.push({ u, v: H - T / 2, k: 'cf' }, { u, v: PL + T / 2, k: 'cf' }); });
-    plV.forEach(v => p.holes.push({ u: T / 2, v, k: 'cf' }, { u: plBu, v, k: 'cf' }));
+    pair(dT).forEach(u => { p.holes.push({ u, v: H - T / 2, k: 'cf' }, { u, v: PL + T / 2, k: 'cf' }); });
+    plV.forEach(v => p.holes.push({ u: T / 2, v, k: 'cf' }));
   }
-  for (const p of [top, bot]) along(dT).forEach(v => p.holes.push({ u: 0, v, k: 'ce', edge: 'l' }, { u: Wi, v, k: 'ce', edge: 'r' }));
-  for (const p of [plF, plB]) {
-    plV.forEach(v => p.holes.push({ u: 0, v, k: 'ce', edge: 'l' }, { u: Wi, v, k: 'ce', edge: 'r' }));
-    along(Wi).forEach(u => p.holes.push({ u, v: PL, k: 'ce', edge: 't' }));
-  }
-  along(Wi).forEach(u => { bot.holes.push({ u, v: T / 2, k: 'cf' }); if (plBu < dT) bot.holes.push({ u, v: plBu, k: 'cf' }); });
+  for (const p of [top, bot]) pair(dT).forEach(v => p.holes.push({ u: 0, v, k: 'ce', edge: 'l' }, { u: Wi, v, k: 'ce', edge: 'r' }));
+  plV.forEach(v => plF.holes.push({ u: 0, v, k: 'ce', edge: 'l' }, { u: Wi, v, k: 'ce', edge: 'r' }));
+  // дно к цоколю сверху — один конфирмат посередине
+  plF.holes.push({ u: Math.round(Wi / 2), v: PL, k: 'ce', edge: 't' });
+  bot.holes.push({ u: Math.round(Wi / 2), v: T / 2, k: 'cf' });
 
   // ---- перегородки: две стороны (A — к левому отделению, B — к правому) ----
   const paA = [], paB = [];
   for (let i = 0; i < n - 1; i++) {
     const xl = L0 + g.secs[i].x + g.secs[i].w, xc = g.secs[i].x + g.secs[i].w - T / 2;
     const common = { name: 'Перегородка', w: dP, h: Hi, stage: 'parts', U: [0, 0, -1], V: [0, 1, 0] };
-    const A = panel({ ...common, id: 'paA' + i, label: `Перегородка ${i + 1}, сторона к отделению ${i + 1}`, O: [xl, PL + T, D / 2 - offF], N: [-1, 0, 0], view: `сторона к отделению ${i + 1}` });
-    const B = panel({ ...common, id: 'paB' + i, label: `Перегородка ${i + 1}, сторона к отделению ${i + 2}`, O: [xl + T, PL + T, D / 2 - offF], N: [1, 0, 0], view: `сторона к отделению ${i + 2}`, twin: true });
-    along(dP).forEach(u => {
+    const A = panel({ ...common, id: 'paA' + i, label: `Перегородка ${i + 1}, сторона к отделению ${i + 1}`, O: [xl, PL + T, D / 2 - offF], N: [-1, 0, 0], view: `сторона к отделению ${i + 1} · высоты от низа перегородки (от дна)` });
+    const B = panel({ ...common, id: 'paB' + i, label: `Перегородка ${i + 1}, сторона к отделению ${i + 2}`, O: [xl + T, PL + T, D / 2 - offF], N: [1, 0, 0], view: `сторона к отделению ${i + 2} · высоты от низа перегородки (от дна)`, twin: true });
+    pair(dP).forEach(u => {
       A.holes.push({ u, v: 0, k: 'ce', edge: 'b' }, { u, v: Hi, k: 'ce', edge: 't' });
       top.holes.push({ u: xc, v: offF + u, k: 'cf' }); bot.holes.push({ u: xc, v: offF + u, k: 'cf' });
     });
@@ -1796,7 +1795,7 @@ function drillPlan(s) {
           id: `bs${i}_${k}`, name: 'Боковина под ящики', label: `Боковина под ящики (отделение ${i + 1}, ${nm})`, w: db.sideD, h: 600, stage: 'parts',
           view: 'сторона к ящикам', O: [x, y0, -D / 2 + db.sideD], U: [0, 0, -1], V: [0, 1, 0], N: [nx, 0, 0] }));
         const bx = [g.secs[i].x - T + off + T / 2, g.secs[i].x - T + off + db.outer - T / 2];
-        along(db.sideD).forEach(u => {
+        pair(db.sideD).forEach(u => {
           bs.forEach(p => p.holes.push({ u, v: 0, k: 'ce', edge: 'b' }, { u, v: 600, k: 'ce', edge: 't' }));
           bx.forEach(x => bot.holes.push({ u: Math.round(x), v: D - db.sideD + u, k: 'cf' }));
         });
@@ -1805,7 +1804,7 @@ function drillPlan(s) {
         if (E.some(onBlock)) {
           const sh = panel({ id: 'shb' + i, name: 'Полка', label: `Полка над ящиками (отделение ${i + 1})`, w: sw - c.shelfGap, h: sd, stage: 'shelves',
             view: 'вид сверху, перед — внизу', O: [L0 + g.secs[i].x + c.shelfGap / 2, y0 + 600 + T, -D / 2 + sd], U: [1, 0, 0], V: [0, 0, -1], N: [0, 1, 0] });
-          bx.forEach(x => along(db.sideD).forEach(u => sh.holes.push({ u: Math.round(x - (g.secs[i].x - T) - c.shelfGap / 2), v: sd - db.sideD + u, k: 'cf' })));
+          bx.forEach(x => pair(db.sideD).forEach(u => sh.holes.push({ u: Math.round(x - (g.secs[i].x - T) - c.shelfGap / 2), v: sd - db.sideD + u, k: 'cf' })));
         }
       } else {
         // купе: направляющие прямо на стенах отделения
@@ -1817,17 +1816,15 @@ function drillPlan(s) {
   // ---- двери и петли (распашной) ----
   const doors = [];
   if (!coupe) {
-    const doorSec = g.secs.flatMap((sc, k) => Array(sc.doors).fill(k)), hy = hingeYs(dp.dh), span = handleSpan(s, true);
+    const hy = hingeYs(dp.dh), span = handleSpan(s, true);
     const hcY = Math.round(Math.min(dp.dh / 2, 1000));
     for (let j = 0; j < dp.k; j++) {
-      const hingeLeft = handleOnRight(dp, j), xl = L0 + c.doorEdge + j * (dp.dw + c.doorGap), sec = doorSec[j];
+      const hingeLeft = handleOnRight(dp, j), xl = L0 + c.doorEdge + j * (dp.dw + c.doorGap);
       const d = panel({ id: 'door' + j, name: 'Дверь', label: `Дверь ${j + 1} (петли ${hingeLeft ? 'слева' : 'справа'})`, w: dp.dw, h: dp.dh, stage: 'doors',
         view: 'внутренняя сторона, петли — слева на рисунке', hingeEdge: true, hingeLeft,
         O: [hingeLeft ? xl : xl + dp.dw, PL + c.doorEdge, D / 2 + 1], U: [hingeLeft ? 1 : -1, 0, 0], V: [0, 1, 0], N: [0, 0, -1] });
       hy.forEach(v => d.holes.push({ u: 22.5, v, k: 'hc' }));
       if (s.handle !== 'push') [-span / 2, span / 2].forEach(o => d.holes.push({ u: dp.dw - 50, v: hcY + o, k: 'hd' }));
-      const wl = hingeLeft ? wallL(sec) : wallR(sec);
-      hy.forEach(v => [-16, 16].forEach(o => at(wl, 37, PL + c.doorEdge + v + o, 'hp')));
       doors.push(d);
     }
   }
@@ -1852,7 +1849,7 @@ function drillPlan(s) {
     else if (id === 'sideR') p.fv = [W - T, 0, T, H];
     else if (id === 'top') p.fv = [T, H - T, Wi, T];
     else if (id === 'bot') p.fv = [T, PL, Wi, T];
-    else if (id === 'plF' || id === 'plB') p.fv = [T, 0, Wi, PL];
+    else if (id === 'plF') p.fv = [T, 0, Wi, PL];
     else if (/^pa[AB]/.test(id)) { const i = +id.slice(3), sc = g.secs[i]; p.fv = [sc.x + sc.w, PL + T, T, Hi]; }
     else if (/^bs/.test(id)) { const [i, k] = id.slice(2).split('_').map(Number), sc = g.secs[i], db = dbOf(i), x0 = sc.x + (sc.w - db.outer) / 2; p.fv = [k ? x0 + db.outer - T : x0, PL + T, T, 600]; }
     else if (/^shb/.test(id)) { const sc = g.secs[+id.slice(3)]; p.fv = [sc.x + c.shelfGap / 2, PL + T + 600, sc.w - c.shelfGap, T]; }
@@ -1866,7 +1863,7 @@ function drillPlan(s) {
     const right = [vd[1] * V[2] - vd[2] * V[1], vd[2] * V[0] - vd[0] * V[2], vd[0] * V[1] - vd[1] * V[0]];
     p.flip = right[0] * p.U[0] + right[1] * p.U[1] + right[2] * p.U[2] < 0;
   }
-  return { panels, shelfInfo, doors, dT, dP, sd, offF, plV, plBu };
+  return { panels, shelfInfo, doors, dT, dP, sd, offF, plV };
 }
 
 // Точки отверстий в 3D (для картинок сборки): только лицевые (сквозные — с обеих сторон детали).
@@ -2670,7 +2667,6 @@ function create3D(container, { onSection } = {}) {
     stg = 'base';
     PN(part(W - 2 * T, T, D, 0, PL + T / 2, 0, bodyM, 'x'), 'Дно', W - 2 * T, D - cs0.topBack);
     PN(part(W - 2 * T, PL, T, 0, PL / 2, D / 2 - T / 2, bodyM, 'x'), 'Цоколь', W - 2 * T, PL);
-    PN(part(W - 2 * T, PL, T, 0, PL / 2, -D / 2 + T / 2 + 30, bodyM, 'x'), 'Цоколь', W - 2 * T, PL);
     stg = 'back';
     PN(part(W - 4, H - PL - 2, 3, 0, PL + (H - PL) / 2, -D / 2 - 1.5, dvp), 'Задняя стенка', 0, 0);
 
@@ -2934,7 +2930,7 @@ function create3D(container, { onSection } = {}) {
       const urls = [];
       // «в разборе»: детали раздвигаются от центра (мм)
       const EXP = { 'Боковина': o => [Math.sign(o.position.x) * 380, 0, 0], 'Крыша': () => [0, 420, 0], 'Дно': () => [0, -120, 0],
-        'Цоколь': o => [0, -420, o.position.z > 0 ? 220 : -220], 'Задняя стенка': () => [0, 0, -650], 'Полка': () => [0, 0, 520],
+        'Цоколь': () => [0, -420, 220], 'Задняя стенка': () => [0, 0, -650], 'Полка': () => [0, 0, 520],
         'Боковина под ящики': () => [0, 0, 260], 'Фасад ящика': () => [0, 0, 760], 'Перегородка': () => [0, 160, 0] };
       for (const st of steps) {
         const box = new THREE.Box3(), moved = [];
@@ -4129,7 +4125,7 @@ async function prodPagesCanvas(r) {
     txt('Схема шкафа' + head, M, y + 6, 16, 'bold'); y += 20;
     const s = a.s, vw = s.W * 1.2, vh = s.H * 1.15, fh = Math.min(470, (R - M) * vh / vw), fw = fh * vw / vh;
     c.drawImage(await svgImage(frontSvg(a, r), Math.round(fw * PDF_K), Math.round(fh * PDF_K)), M + (R - M - fw) / 2, y, fw, fh); y += fh + 4;
-    c.fillStyle = '#555'; txt('Вид спереди без дверей. Синие цифры — высота полки от дна, мм; зелёным — штанга.', M, y + 6, 8); c.fillStyle = '#000'; y += 20;
+    c.fillStyle = '#555'; txt(`Вид спереди без дверей. Синие цифры — высота полки от дна, мм; зелёным — штанга. На боковинах — от пола, на ${PL + T} мм больше.`, M, y + 6, 8); c.fillStyle = '#000'; y += 20;
     const pl = itemParts(r, a.idx), cw2 = (R - M) / 2;
     pl.forEach((x, i) => {
       const yy = y + Math.floor(i / 2) * 15; if (yy > BOT) return;
@@ -4163,7 +4159,7 @@ async function prodPagesCanvas(r) {
     for (const cd of drillCards(a, r)) {
       const LW = 64, gap = 10;
       const parts2 = cd.svgs.map(d => { let dh = d.vh > d.vw ? 330 : 200, dw = d.vw * dh / d.vh; const maxW = (R - M - LW - gap * 2) / cd.svgs.length; if (dw > maxW) { dw = maxW; dh = d.vh * dw / d.vw; } return { d, dw, dh }; });
-      const bodyH = Math.max(...parts2.map(q => q.dh + (q.d.cap ? 12 : 0)), LW * a.s.H / a.s.W);
+      const bodyH = Math.max(...parts2.map(q => q.dh + (q.d.cap ? 28 : 0)), LW * a.s.H / a.s.W);
       const cw = LW + gap + parts2.reduce((t, q) => t + q.dw + gap, 0), ch = 24 + bodyH + 12;
       if (x + cw > R + 0.5) { x = M; y += rowH + 10; rowH = 0; }
       if (y + ch > BOT) { await newPage(); x = M; rowH = 0; }
@@ -4176,7 +4172,7 @@ async function prodPagesCanvas(r) {
       let px = x + LW + gap;
       for (const q of parts2) {
         c.drawImage(await svgImage(q.d.svg, Math.round(q.dw * PDF_K), Math.round(q.dh * PDF_K)), px, by, q.dw, q.dh);
-        if (q.d.cap) { c.fillStyle = '#555'; txt(fit(q.d.cap, q.dw, 7.5), px, by + q.dh + 9, 7.5); c.fillStyle = '#000'; }
+        if (q.d.cap) { c.fillStyle = '#555'; wrap(q.d.cap, q.dw + 6, 7).slice(0, 3).forEach((t, j) => txt(t, px, by + q.dh + 9 + j * 8.5, 7)); c.fillStyle = '#000'; }
         px += q.dw + gap;
       }
       x += cw + 12; rowH = Math.max(rowH, ch);
@@ -4203,7 +4199,7 @@ function asmSteps(it, idx, r) {
   const s = normalizeProject(it.s), g = geom(s), dp = doorPlan(s), pl = drillPlan(s), Wi = s.W - 2 * T;
   const n = (name, w, h) => partNo(r, idx, name, w, h).replace('№', '');
   const steps = [], add = (title, stages, opt = {}) => steps.push({ title, show: ASM_ST.slice(0, ASM_ST.indexOf(stages[stages.length - 1]) + 1), add: stages, view: opt.view || 'front', open: opt.open || 0 });
-  add(`Цоколи ${n('Цоколь', Wi, PL)} → к дну ${n('Дно', Wi, pl.dT)}`, ['base'], { view: 'low' });
+  add(`Цоколь ${n('Цоколь', Wi, PL)} → к дну ${n('Дно', Wi, pl.dT)}`, ['base'], { view: 'low' });
   add(`Боковины ${n('Боковина', s.D, s.H)} и крыша ${n('Крыша', Wi, pl.dT)}`, ['sides']);
   const bs = pl.shelfInfo.some(x => x.hasDr && x.db.sides);
   if (g.n > 1 || bs) add([g.n > 1 && `Перегородки ${n('Перегородка', pl.dP, g.Hi)}`, bs && `боковины под ящики ${n('Боковина под ящики', pl.shelfInfo.find(x => x.hasDr).db.sideD, 600)}`].filter(Boolean).join(', '), ['parts']);
@@ -4341,7 +4337,7 @@ function asmHtml(r) {
       <div class="dbody"><div class="dloc">${c.loc}</div>${c.svgs.map(d => `<div class="dsv${d.vw / d.vh > 1.6 ? ' wide' : ''}">${d.svg}${d.cap ? `<small>${esc(d.cap)}</small>` : ''}</div>`).join('')}</div></figure>`).join('');
     const s = a.s;
     return `<h3>Схема шкафа${head}</h3>
-      <div class="afront"><div class="fbox">${frontSvg(a, r)}<p class="note">Вид спереди без дверей. Синие цифры — высота полки от дна, мм; зелёным — штанга.</p></div><ol class="plist">${plist}</ol></div>
+      <div class="afront"><div class="fbox">${frontSvg(a, r)}<p class="note">Вид спереди без дверей. Синие цифры — высота полки от дна, мм; зелёным — штанга. На боковинах отверстия считаются от пола — на ${PL + T} мм больше (дно + цоколь).</p></div><ol class="plist">${plist}</ol></div>
       <div class="achips"><span>Диагонали корпуса ≈ ${Math.round(Math.hypot(s.W, s.H - PL))} мм</span><span>Потолок выше ${Math.round(Math.hypot(s.H, s.D))} мм — можно собирать лёжа</span></div>
       <h3>В разборе</h3><div class="aimg ex" data-asm="${k}:0"><span>Готовлю рисунок…</span></div>
       <h3>Порядок сборки</h3><div class="athumbs">${st}</div>

@@ -612,6 +612,24 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
 .athumb figcaption{display:flex;gap:8px;align-items:center;font-size:13px;line-height:1.25}
 .pno.sm{min-width:22px;height:22px;font-size:12px;background:#3b332c}
 @media(max-width:600px){.dsv{flex-basis:100px}.dsv svg{max-height:330px}.dloc{flex-basis:70px}}
+/* сворачиваемые разделы «На производство» */
+.psec{border-top:1px solid var(--line)}
+.psec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:4px 0;user-select:none}
+.psec>summary::-webkit-details-marker{display:none}
+.psec>summary h3{margin:10px 0;flex:1}
+.psec>summary::after{content:'▾';font-size:20px;color:var(--mut);transition:transform .15s}
+.psec:not([open])>summary::after{transform:rotate(-90deg)}
+.psec:not([open])>summary h3{color:var(--mut)}
+@media print{.psec>summary::after{display:none}.psec{border:0}}
+/* печать: карточка детали, схема и картинка не разрываются между страницами */
+@media print{
+  .dcards{display:block}
+  .dcard2{display:block;break-inside:avoid;page-break-inside:avoid;margin:0 0 10px;border:1px solid #ddd}
+  .dcard2 header{break-after:avoid;page-break-after:avoid}
+  .afront,.aimg,.fbox{break-inside:avoid;page-break-inside:avoid}
+  .psec>summary{break-after:avoid;page-break-after:avoid}
+  .dsv svg{max-height:620px}
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -3681,6 +3699,14 @@ function renderReports(r = repData()) {
 $('#repTabs').addEventListener('click', e => { const b = e.target.closest('[data-rep]'); if (!b) return; repSel = b.dataset.rep; renderReports(); });
 
 /* ---------- задание на производство (вкладка «На производство» в отчётах) ---------- */
+// разделы «На производство» сворачиваются; что открыто — запоминаем (печать и PDF — всегда целиком)
+const PSEC_DEF = { items: 0, hw: 0, parts: 0, front: 1, ex: 1, drill: 1 };
+const psecOpen = k => { try { const m = JSON.parse(localStorage.getItem('mk.psec') || '{}'); return k in m ? m[k] : PSEC_DEF[k]; } catch { return PSEC_DEF[k]; } };
+const psec = (k, title, body) => `<details class="psec" data-psec="${k}"${psecOpen(k) ? ' open' : ''}><summary><h3>${title}</h3></summary>${body}</details>`;
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d.matches?.('details[data-psec]') || d.closest('#printArea')) return;
+  try { const m = JSON.parse(localStorage.getItem('mk.psec') || '{}'); m[d.dataset.psec] = d.open ? 1 : 0; localStorage.setItem('mk.psec', JSON.stringify(m)); } catch {}
+}, true);
 function prodHtml(r) {
   const o = ordNow(), date = new Date().toLocaleDateString('ru-RU');
   const meta = o ? [['Заказчик', o.client], ['Телефон', o.phone], ['Адрес', o.address], ['Дата', date]]
@@ -3691,15 +3717,12 @@ function prodHtml(r) {
   return `<div class="phead2"><div class="ptitle">Задание на производство</div>
       <dl class="pmeta">${meta.filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(String(v))}</dd>`).join('')}</dl>
       ${note ? `<p class="note">Примечание: ${esc(note)}</p>` : ''}</div>
-    <h3>Изделия</h3>
-    <div class="scroll"><table class="ptable"><thead><tr><th class="n">№</th><th>Изделие</th><th>Размер, мм</th><th>Корпус / фасады</th></tr></thead><tbody>
-      ${items.map((it, i) => `<tr><td class="n">${i + 1}</td><td>${esc(it.name)}</td><td>${it.s.W}×${it.s.H}×${it.s.D}</td><td>${esc(col(it.s.body).n)} / ${esc(col(it.s.facade).n)}</td></tr>`).join('')}</tbody></table></div>
-    <h3>Фурнитура</h3>
-    <div class="scroll"><table class="ptable"><thead><tr><th class="n">№</th><th>Наименование</th><th class="n">Кол-во</th></tr></thead><tbody>
-      ${r.hwl.filter(x => x.q > 0).map((x, i) => `<tr><td class="n">${i + 1}</td><td>${esc(x.n)}</td><td class="n">${String(x.q).replace('.', ',')} ${x.u}</td></tr>`).join('')}</tbody></table></div>
-    <h3>Деталировка</h3>
-    <p class="note">Размеры чистовые. Кромка 0,4 мм: линии под размером — сколько сторон этой длины кромятся.</p>
-    <div class="scroll"><table class="ptable">${partsTable(r)}</table></div>
+    ${psec('items', 'Изделия', `<div class="scroll"><table class="ptable"><thead><tr><th class="n">№</th><th>Изделие</th><th>Размер, мм</th><th>Корпус / фасады</th></tr></thead><tbody>
+      ${items.map((it, i) => `<tr><td class="n">${i + 1}</td><td>${esc(it.name)}</td><td>${it.s.W}×${it.s.H}×${it.s.D}</td><td>${esc(col(it.s.body).n)} / ${esc(col(it.s.facade).n)}</td></tr>`).join('')}</tbody></table></div>`)}
+    ${psec('hw', 'Фурнитура', `    <div class="scroll"><table class="ptable"><thead><tr><th class="n">№</th><th>Наименование</th><th class="n">Кол-во</th></tr></thead><tbody>
+      ${r.hwl.filter(x => x.q > 0).map((x, i) => `<tr><td class="n">${i + 1}</td><td>${esc(x.n)}</td><td class="n">${String(x.q).replace('.', ',')} ${x.u}</td></tr>`).join('')}</tbody></table></div>`)}
+    ${psec('parts', 'Деталировка', `<p class="note">Размеры чистовые. Кромка 0,4 мм: линии под размером — сколько сторон этой длины кромятся.</p>
+    <div class="scroll"><table class="ptable">${partsTable(r)}</table></div>`)}
     ${asmHtml(r)}`;
 }
 // печать отчёта: карты кроя — по карте на лист А4, остальные — одной страницей с шапкой
@@ -3720,7 +3743,7 @@ $('#v-reports').addEventListener('click', async e => {
   const b = e.target.closest('[data-print]'); if (!b) return;
   const k = b.dataset.print, r = repData();
   renderReports(r);
-  if (k === 'prod') { await fillAsmImages(r).catch(() => {}); printHtml(`<section class="ppage prep">${$('#prodBody').innerHTML || prodHtml(r)}</section>`, safeName('Производство ' + repNote())); return; }
+  if (k === 'prod') { await fillAsmImages(r).catch(() => {}); printHtml(`<section class="ppage prep">${($('#prodBody').innerHTML || prodHtml(r)).replace(/<details class="psec"( open)?/g, '<details class="psec" open')}</section>`, safeName('Производство ' + repNote())); return; }
   const body = $('#rep-' + k).cloneNode(true);
   body.querySelectorAll('button, .repact').forEach(x => x.remove());
   printHtml(`<section class="ppage prep"><div class="phead"><div class="pbox"><div>Заказ №: <b>${viewing?.id ?? '________'}</b> &nbsp; от <b>${new Date().toLocaleDateString('ru-RU')}</b></div><div>Заказчик: ________________</div></div>
@@ -4348,11 +4371,10 @@ function asmHtml(r) {
     const cards = drillCards(a, r).map(c => `<figure class="dcard2"><header><span class="pno">${c.no}</span><div><b>${esc(c.title)}</b><small>${esc(c.qty)}${c.note ? ' · ' + esc(c.note) : ''}</small></div></header>
       <div class="dbody"><div class="dloc">${c.loc}</div>${c.svgs.map(d => `<div class="dsv${d.vw / d.vh > 1.6 ? ' wide' : ''}">${d.svg}${d.cap ? `<small>${esc(d.cap)}</small>` : ''}</div>`).join('')}</div></figure>`).join('');
     const s = a.s;
-    return `<h3>Схема шкафа${head}</h3>
-      <div class="afront"><div class="fbox">${frontSvg(a, r)}<p class="note">Вид спереди без дверей. Синие цифры — высота полки от дна, мм; зелёным — штанга. На боковинах отверстия считаются от пола — на ${PL + T} мм больше (дно + цоколь).</p></div><ol class="plist">${plist}</ol></div>
-      <div class="achips"><span>Диагонали корпуса ≈ ${Math.round(Math.hypot(s.W, s.H - PL))} мм</span><span>Потолок выше ${Math.round(Math.hypot(s.H, s.D))} мм — можно собирать лёжа</span></div>
-      <h3>В разборе</h3><div class="aimg ex" data-asm="${k}:0"><span>Готовлю рисунок…</span></div>
-      <h3>Присадка${head}</h3>${drillLegend()}<div class="dcards">${cards}</div>`;
+    return psec('front', 'Схема шкафа' + head, `<div class="afront"><div class="fbox">${frontSvg(a, r)}<p class="note">Вид спереди без дверей. Синие цифры — высота полки от дна, мм; зелёным — штанга. На боковинах отверстия считаются от пола — на ${PL + T} мм больше (дно + цоколь).</p></div><ol class="plist">${plist}</ol></div>
+      <div class="achips"><span>Диагонали корпуса ≈ ${Math.round(Math.hypot(s.W, s.H - PL))} мм</span><span>Потолок выше ${Math.round(Math.hypot(s.H, s.D))} мм — можно собирать лёжа</span></div>`)
+      + psec('ex', 'В разборе' + head, `<div class="aimg ex" data-asm="${k}:0"><span>Готовлю рисунок…</span></div>`)
+      + psec('drill', 'Присадка' + head, `${drillLegend()}<div class="dcards">${cards}</div>`);
   }).join('');
 }
 // 3D-картинки: отдельный невидимый 3D-вид, кэш по изделию. Первая — шкаф в разборе с номерами деталей.

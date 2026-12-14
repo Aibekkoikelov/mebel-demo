@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Замер проёма — макет</title>
+<style>
+  :root { --bg:#16120f; --card:#221c17; --card2:#2c241e; --line:#3a3029; --ink:#f3ece4; --mut:#b3a89c; --acc:#ff7a3d; --ok:#4fbf86; --warn:#f2b84b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0e0b09; color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; padding: 24px 12px 48px; }
+  .note { max-width: 860px; margin: 18px auto 0; padding: 0 16px; color: var(--mut); font-size: 14px; }
+  .note b { color: var(--ink); }
+  .phone { width: 390px; max-width: 100%; min-height: 780px; background: var(--bg); border-radius: 28px; border: 1px solid #2a221c; padding: 14px 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+  @media (max-width: 440px) { .wrap { padding: 0; gap: 0; } .phone { border-radius: 0; border: 0; min-height: 100svh; } .note { display: none; } }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .back { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: grid; place-items: center; cursor: pointer; flex: none; }
+  h1 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.2; }
+  .sub { font-size: 13px; color: var(--mut); }
+  .dev { display: flex; align-items: center; gap: 10px; border-radius: 12px; padding: 9px 12px; font-size: 13px; border: 1px solid; cursor: pointer; width: 100%; text-align: left; font: inherit; font-size: 13px; }
+  .dev.on { background: #1d2a21; border-color: #2f4a37; color: #cfeedd; }
+  .dev.off { background: var(--card); border-color: var(--line); color: var(--mut); }
+  .card { background: var(--card); border-radius: 18px; padding: 14px; }
+  .step { display: flex; gap: 14px; align-items: center; }
+  .k { font-size: 12px; font-weight: 700; color: #ff9a68; letter-spacing: .04em; }
+  .t { font-size: 17px; font-weight: 700; line-height: 1.25; }
+  .h { font-size: 13px; color: var(--mut); line-height: 1.35; }
+  .val { background: #2a1c14; border: 2px solid var(--acc); border-radius: 18px; padding: 10px 16px; display: flex; align-items: baseline; gap: 8px; }
+  .val input { flex: 1; min-width: 0; background: none; border: 0; color: var(--ink); font: 800 52px/1 system-ui, sans-serif; letter-spacing: -.02em; outline: none; padding: 0; }
+  .val span { font-size: 18px; color: #ffcfb5; font-weight: 600; }
+  ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  li button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1px solid transparent; background: none; color: var(--mut); font: inherit; font-size: 14px; cursor: pointer; text-align: left; min-height: 42px; }
+  li.done button { background: #1f1915; color: var(--ink); }
+  li.cur button { background: #2a1c14; border-color: #7a3d1f; color: var(--ink); font-weight: 600; }
+  li button span { flex: 1; }
+  li button b { font-size: 15px; }
+  .row { display: flex; gap: 10px; margin-top: auto; }
+  .btn { flex: 1; height: 50px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  .btn.pri { background: var(--acc); border-color: var(--acc); color: #1a0f08; font-weight: 700; }
+  .col .btn { flex: none; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cell { background: var(--card2); border-radius: 12px; padding: 10px; }
+  .cell small { display: block; font-size: 12px; color: var(--mut); }
+  .cell b { font-size: 22px; font-weight: 800; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  td { padding: 4px 0; } td:first-child { color: var(--mut); } td:last-child { text-align: right; }
+  .warn { display: flex; gap: 10px; background: #2b2210; border: 1px solid #6e5418; border-radius: 14px; padding: 11px 12px; font-size: 13px; color: #f6e3b8; }
+  .warn b { color: #ffe9b8; }
+  .okk { display: flex; gap: 10px; background: #1d2a21; border: 1px solid #2f4a37; border-radius: 14px; padding: 11px 12px; font-size: 13px; color: #cfeedd; }
+  .photo { width: 100%; aspect-ratio: 5 / 2; border-radius: 14px; background: var(--card2); border: 1px dashed #5a4c40; display: grid; place-items: center; color: var(--mut); font-size: 14px; cursor: pointer; overflow: hidden; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; }
+  .col { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+  .lbl { font-size: 12px; font-weight: 700; color: var(--mut); letter-spacing: .04em; margin-bottom: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<p class="note"><b>Макет режима «Замер».</b> Слева — замер, справа — итог. Числа можно вводить: так будет и с рулеткой, только число придёт само по кнопке на рулетке. Кнопка с рулеткой вверху имитирует подключение.</p>
+<div class="wrap">
+
+  <!-- экран 1: замер -->
+  <section class="phone" aria-label="Замер">
+    <div class="top">
+      <button class="back" aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div><h1>Замер проёма</h1><div class="sub">Клиент · адрес замера</div></div>
+    </div>
+    <button class="dev on" id="dev" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+      <span style="flex:1" id="devTxt"><b>FNIRSI IR40</b> подключена</span><span id="devBat">батарея 80%</span>
+    </button>
+    <div class="card step">
+      <svg width="120" height="140" viewBox="0 0 132 150" role="img" aria-label="Схема проёма">
+        <rect x="16" y="14" width="100" height="122" fill="#2c241e" stroke="#6b5d4f" stroke-width="2"/>
+        <line data-m="wT" x1="16" y1="26" x2="116" y2="26"/>
+        <line data-m="wM" x1="16" y1="75" x2="116" y2="75"/>
+        <line data-m="wB" x1="16" y1="124" x2="116" y2="124"/>
+        <line data-m="hL" x1="28" y1="14" x2="28" y2="136"/>
+        <line data-m="hR" x1="104" y1="14" x2="104" y2="136"/>
+        <text x="66" y="148" text-anchor="middle" font-size="10" fill="#b3a89c">вид спереди</text>
+      </svg>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+        <div class="k" id="stepK">ШАГ 1 ИЗ 6</div>
+        <div class="t" id="stepT">Ширина вверху</div>
+        <div class="h" id="stepH"></div>
+      </div>
+    </div>
+    <label class="val"><input id="num" inputmode="numeric" autocomplete="off" aria-label="Размер, мм" placeholder="0"><span>мм</span></label>
+    <ol id="list"></ol>
+    <div class="row">
+      <button class="btn" id="redo" type="button">Перемерить</button>
+      <button class="btn pri" id="next" type="button">Записать</button>
+    </div>
+  </section>
+
+  <!-- экран 2: итог -->
+  <section class="phone" aria-label="Итог замера">
+    <div class="top">
+      <button class="back" aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div><h1>Итог замера</h1><div class="sub" id="cnt">замеров: 0 из 6</div></div>
+    </div>
+    <div class="card">
+      <div class="lbl">ПРОЁМ (берём меньший размер)</div>
+      <div class="grid3">
+        <div class="cell"><small>Ширина</small><b id="rW">—</b></div>
+        <div class="cell"><small>Высота</small><b id="rH">—</b></div>
+        <div class="cell"><small>Глубина</small><b id="rD">—</b></div>
+      </div>
+      <table><tbody>
+        <tr><td>Ширина вверху · посередине · внизу</td><td id="rWs">—</td></tr>
+        <tr><td>Высота слева · справа</td><td id="rHs">—</td></tr>
+      </tbody></table>
+    </div>
+    <div class="warn" id="warn" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f2b84b" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>
+      <div id="warnTxt"></div>
+    </div>
+    <div class="okk" id="ok" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6fd39a" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="flex:none"><path d="M5 12l5 5L20 7"/></svg>
+      <div>Стены ровные: разница не больше 5 мм.</div>
+    </div>
+    <div class="card">
+      <div class="lbl">ШКАФ ПОД ЭТОТ ПРОЁМ</div>
+      <div style="font-size:22px;font-weight:800" id="cab">—</div>
+      <div class="h" style="margin-top:6px" id="gapTxt"></div>
+    </div>
+    <label class="photo" id="photo">Фото проёма — нажмите, чтобы снять<input type="file" accept="image/*" capture="environment" hidden id="photoIn"></label>
+    <div class="col">
+      <button class="btn pri" type="button" id="apply" disabled>Применить к шкафу</button>
+      <button class="btn" type="button">Сохранить в заказ и замерить ещё</button>
+    </div>
+  </section>
+</div>
+
+<script>
+// Зазоры шкафа от проёма (мм) — в приложении будут в «Прайс → Конструктив»
+const GAP_SIDE = 5, GAP_TOP = 10, BACK = 10;
+const STEPS = [
+  { id: 'wT', t: 'Ширина вверху', h: 'Рулетку к левой стене под потолком, луч — в правую стену' },
+  { id: 'wM', t: 'Ширина посередине', h: 'То же на высоте ~1,2 м' },
+  { id: 'wB', t: 'Ширина внизу', h: 'Над плинтусом, луч — в правую стену' },
+  { id: 'hL', t: 'Высота слева', h: 'Рулетку на пол у левой стены, луч — в потолок' },
+  { id: 'hR', t: 'Высота справа', h: 'То же у правой стены' },
+  { id: 'd', t: 'Глубина ниши', h: 'От задней стены до края проёма' },
+];
+const v = {}; let cur = 0;
+const $ = id => document.getElementById(id), fmt = n => n == null ? '—' : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+function draw() {
+  const s = STEPS[cur];
+  $('stepK').textContent = cur < STEPS.length ? `ШАГ ${cur + 1} ИЗ ${STEPS.length}` : 'ГОТОВО';
+  $('stepT').textContent = s ? s.t : 'Все размеры сняты';
+  $('stepH').textContent = s ? s.h : 'Проверьте итог справа';
+  $('num').value = s && v[s.id] != null ? v[s.id] : '';
+  $('next').textContent = cur < STEPS.length - 1 ? 'Записать' : 'Записать и к итогу';
+  $('list').innerHTML = STEPS.map((x, i) => {
+    const st = v[x.id] != null ? 'done' : i === cur ? 'cur' : '';
+    const ic = st === 'done' ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4fbf86" stroke-width="2.5" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>'
+      : i === cur ? '<svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#ff7a3d"/></svg>'
+      : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b5d4f" stroke-width="2"><circle cx="12" cy="12" r="7"/></svg>';
+    return `<li class="${i === cur ? 'cur' : st}"><button type="button" data-i="${i}">${ic}<span>${x.t}</span>${v[x.id] != null ? `<b>${fmt(v[x.id])}</b>` : i === cur ? '<small style="color:#ffcfb5">жду замер…</small>' : ''}</button></li>`;
+  }).join('');
+  document.querySelectorAll('[data-m]').forEach(l => {
+    const id = l.dataset.m, done = v[id] != null, now = STEPS[cur]?.id === id;
+    l.setAttribute('stroke', now ? '#ff7a3d' : done ? '#4fbf86' : '#6b5d4f');
+    l.setAttribute('stroke-width', now ? 4 : done ? 3 : 2);
+    l.setAttribute('stroke-dasharray', now || done ? '' : '4 4');
+  });
+  result();
+}
+function result() {
+  const ws = ['wT', 'wM', 'wB'].map(k => v[k]).filter(x => x != null), hs = ['hL', 'hR'].map(k => v[k]).filter(x => x != null);
+  const W = ws.length ? Math.min(...ws) : null, H = hs.length ? Math.min(...hs) : null, D = v.d ?? null;
+  $('cnt').textContent = `замеров: ${Object.keys(v).length} из ${STEPS.length}`;
+  $('rW').textContent = fmt(W); $('rH').textContent = fmt(H); $('rD').textContent = fmt(D);
+  $('rWs').textContent = ['wT', 'wM', 'wB'].map(k => fmt(v[k])).join(' · ');
+  $('rHs').textContent = ['hL', 'hR'].map(k => fmt(v[k])).join(' · ');
+  const dw = ws.length > 1 ? Math.max(...ws) - Math.min(...ws) : 0, dh = hs.length > 1 ? Math.max(...hs) - Math.min(...hs) : 0;
+  const bad = dw > 5 || dh > 5;
+  $('warn').hidden = !bad; $('ok').hidden = bad || ws.length < 3 || hs.length < 2;
+  if (bad) $('warnTxt').innerHTML = [dw > 5 && `<b>Завал стены ${dw} мм:</b> ширина ${v.wT != null && v.wB != null && v.wB < v.wT ? 'внизу' : 'в одном месте'} меньше.`, dh > 5 && `<b>Перекос пола или потолка ${dh} мм.</b>`].filter(Boolean).join(' ') + ' Шкаф считаем по меньшему размеру, щель закроем планкой.';
+  const ok = W && H && D;
+  $('cab').textContent = ok ? `${fmt(W - 2 * GAP_SIDE)} × ${fmt(H - GAP_TOP)} × ${fmt(D - BACK)}` : 'снимите все размеры';
+  $('gapTxt').textContent = `Зазоры: по ${GAP_SIDE} мм с боков, ${GAP_TOP} мм сверху, ${BACK} мм сзади (пример — будут в настройках)`;
+  $('apply').disabled = !ok;
+}
+function save() {
+  const s = STEPS[cur]; if (!s) return;
+  const n = parseInt(String($('num').value).replace(/\D/g, ''), 10);
+  if (!n) { $('num').focus(); return; }
+  v[s.id] = n;
+  const nx = STEPS.findIndex((x, i) => i > cur && v[x.id] == null);
+  cur = nx >= 0 ? nx : STEPS.length; draw();
+  if (cur < STEPS.length) $('num').focus();
+}
+$('next').onclick = save;
+$('num').addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+$('redo').onclick = () => { const s = STEPS[cur] || STEPS[STEPS.length - 1]; if (!STEPS[cur]) cur = STEPS.length - 1; delete v[STEPS[cur].id]; draw(); $('num').focus(); };
+$('list').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { cur = +b.dataset.i; draw(); $('num').focus(); } };
+$('dev').onclick = () => { const on = $('dev').classList.toggle('on'); $('dev').classList.toggle('off', !on);
+  $('devTxt').innerHTML = on ? '<b>FNIRSI IR40</b> подключена' : 'Рулетка не подключена — <b>подключить</b>'; $('devBat').textContent = on ? 'батарея 80%' : ''; };
+$('photoIn').onchange = e => { const f = e.target.files[0]; if (f) $('photo').innerHTML = `<img alt="Фото проёма" src="${URL.createObjectURL(f)}">`; };
+// пример: часть уже снята
+Object.assign(v, { wT: 1798 }); cur = 1; draw();
+</script>
+</body>
+</html>

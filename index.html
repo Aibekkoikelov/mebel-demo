@@ -1484,7 +1484,27 @@ function elems(f, Hi) {
 }
 
 const slideLen = d => [500, 450, 400, 350, 300, 250].find(v => v <= d - 40) || 250;
-const hingesPer = h => (h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : 5);
+const hingesPer = h => (h <= 900 ? 2 : h <= 1600 ? 3 : 4);   // даже на большой фасад хватает 4 петель
+
+// Высоты петель на каждой двери (мм от низа двери): 100 мм от верха и низа, остальные поровну,
+// но не на уровне полки своего отделения — иначе планка петли упрётся в полку. Такая петля сдвигается.
+const HINGE_CLEAR = 50;   // от центра петли до середины полки, не ближе
+function doorHinges(s) {
+  if (s.type === 'coupe') return [];
+  const g = geom(s), dp = doorPlan(s), c = construct(), doorSec = g.secs.flatMap((sc, k) => Array(sc.doors).fill(k));
+  return [...Array(dp.k)].map((_, j) => {
+    const i = doorSec[j], E = elems(s.fills[i], g.Hi), db = drawerBlock(s, g.secs[i].w, g.Dint), hasDr = E.some(e => e.t === 'drawer');
+    // полка над блоком ящиков лежит внутри блока и стены не касается
+    const bad = E.filter(e => e.t === 'shelf' && !(hasDr && db.sides && e.y === 600)).map(e => T + e.y + T / 2 - c.doorEdge);
+    const n = hingesPer(dp.dh), lo = 80, hi = dp.dh - 80;
+    const ok = y => y >= lo && y <= hi && bad.every(b => Math.abs(y - b) >= HINGE_CLEAR);
+    return [...Array(n)].map((_, k) => Math.round(100 + k * (dp.dh - 200) / (n - 1))).map(y => {
+      if (ok(y)) return y;
+      const cand = bad.flatMap(b => [b - HINGE_CLEAR, b + HINGE_CLEAR]).map(Math.round).filter(ok).sort((a, b2) => Math.abs(a - y) - Math.abs(b2 - y));
+      return cand.length ? cand[0] : y;
+    });
+  });
+}
 
 function doorPlan(s) {
   const g = geom(s);
@@ -1575,7 +1595,7 @@ function build(s, P = DEFAULT_PRICES) {
     H('rail', +((s.W - 2 * T) / 1000).toFixed(2), 'м');
   } else {
     add('Дверь', dp.dh, dp.dw, dp.k, 'facade', [2, 2]);
-    H(s.hinge === 'std' ? 'hingeStd' : 'hingeSoft', dp.k * hingesPer(dp.dh));
+    H(s.hinge === 'std' ? 'hingeStd' : 'hingeSoft', doorHinges(s).reduce((a, d) => a + d.length, 0));
     H(s.handle === 'push' ? 'handlePush' : s.handle === 'rail' ? 'handleRail' : 'handleBar', dp.k);
   }
   H('confirm', (10 + 4 * (g.n - 1)) * 2 + 8);
@@ -1838,14 +1858,14 @@ function drillPlan(s) {
   // ---- двери и петли (распашной) ----
   const doors = [];
   if (!coupe) {
-    const hy = hingeYs(dp.dh), span = handleSpan(s, true);
+    const dh = doorHinges(s), span = handleSpan(s, true);
     const hcY = Math.round(Math.min(dp.dh / 2, 1000));
     for (let j = 0; j < dp.k; j++) {
       const hingeLeft = handleOnRight(dp, j), xl = L0 + c.doorEdge + j * (dp.dw + c.doorGap);
       const d = panel({ id: 'door' + j, name: 'Дверь', label: `Дверь ${j + 1} (петли ${hingeLeft ? 'слева' : 'справа'})`, w: dp.dw, h: dp.dh, stage: 'doors',
         view: 'внутренняя сторона, петли — слева на рисунке', hingeEdge: true, hingeLeft,
         O: [hingeLeft ? xl : xl + dp.dw, PL + c.doorEdge, D / 2 + 1], U: [hingeLeft ? 1 : -1, 0, 0], V: [0, 1, 0], N: [0, 0, -1] });
-      hy.forEach(v => d.holes.push({ u: 22.5, v, k: 'hc' }));
+      dh[j].forEach(v => d.holes.push({ u: 22.5, v, k: 'hc' }));
       if (s.handle !== 'push') [-span / 2, span / 2].forEach(o => d.holes.push({ u: dp.dw - 50, v: hcY + o, k: 'hd' }));
       doors.push(d);
     }
@@ -2784,7 +2804,7 @@ function create3D(container, { onSection } = {}) {
         movers.push({ obj: dg, apply: t => { dg.position.x = x0 + shift * t; } });
       }
     } else {
-      const doorSec = g.secs.flatMap((c, k) => Array(c.doors).fill(k));
+      const doorSec = g.secs.flatMap((c, k) => Array(c.doors).fill(k)), dHinges = doorHinges(s);
       for (let i = 0; i < dp.k; i++) {
         const x = -W / 2 + 2 + i * (dp.dw + 3);
         const handleRight = handleOnRight(dp, i); // ручка справа => петли слева
@@ -2794,9 +2814,8 @@ function create3D(container, { onSection } = {}) {
         const sgn = handleRight ? 1 : -1;
         part(dp.dw, dp.dh, T, sgn * dp.dw / 2, dp.dh / 2, T / 2, facM, 'y', pivot);
         handle(sgn * (dp.dw - 50), Math.min(dp.dh / 2, 1000), T, true, pivot);
-        // петли: 100 мм от верха и низа, остальные поровну
-        const hn = hingesPer(dp.dh), hy = [...Array(hn)].map((_, k) => 100 + k * (dp.dh - 200) / (hn - 1));
-        hy.forEach(y => {
+        // петли: те же высоты, что в присадке (мимо полок)
+        dHinges[i].forEach(y => {
           hingeCup(pivot, sgn * 22, y);
           // планка — на боковине или перегородке со стороны петель, внутри
           hingePlate(handleRight ? -W / 2 + sec.x + 1 : -W / 2 + sec.x + sec.w - 1, PL + 2 + y, D / 2 - 37);

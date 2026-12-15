@@ -633,6 +633,8 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
 /* свой договор компании */
 .ctext{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;background:var(--bg);resize:vertical;font-family:ui-monospace,Menlo,monospace}
 .cfields button{min-height:36px;padding:6px 10px;font-size:13px}
+.cfile{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.cfile small{color:var(--mut)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -5090,7 +5092,7 @@ function renderOrder() {
         <div class="dcard main"><div><b>Ссылка на предложение</b><small>Клиент откроет на телефоне: мебель в 3D, цена, кнопка «Согласен»</small></div><button class="btn sm" id="ordLink">Отправить</button></div>
         <div class="dcard"><div><b>Предложение в PDF</b><small>Для организаций и печати</small></div><button class="btn sec sm" id="ordOffer">PDF</button></div>
         ${stageIdx(stage) >= stageIdx('agreed')
-          ? `<div class="dcard"><div><b>Договор</b><small>Клиент согласился: текст договора и спецификация — эскизы, цвета, размеры, цена и сроки</small></div><button class="btn sec sm" id="ordContract">PDF</button></div>`
+          ? `<div class="dcard"><div><b>Договор</b><small>Клиент согласился: ${CO.contractDocx ? 'ваш договор в Word' : 'договор'} со спецификацией — эскизы, цвета, размеры, цена и сроки</small></div><button class="btn sec sm" id="ordContract">${CO.contractDocx ? 'Word' : 'PDF'}</button></div>`
           : `<div class="dcard"><div><b>Договор</b><small>Откроется, когда клиент согласится: поставьте этап «Согласован»</small></div><button class="btn sec sm" disabled>PDF</button></div>`}
       </div>
       <div class="dgroup"><h3>В цех</h3>
@@ -5156,7 +5158,15 @@ $('#ordView').addEventListener('click', e => {
   else if (b.id === 'ordContract') {
     save();
     const r = orderCalc(o);
-    shareFiles(b, JSON.stringify([o, P, CO, 'contract']), async () => [new File([pdfFromJpegs(await contractPagesCanvas(o, r))], safeName(`Договор ${o.client} ${new Date().toLocaleDateString('ru-RU')}`).slice(0, 150) + '.pdf', { type: 'application/pdf' })], 'Договор');
+    const name = safeName(`Договор ${o.client} ${new Date().toLocaleDateString('ru-RU')}`).slice(0, 150);
+    shareFiles(b, JSON.stringify([o, P, CO, 'contract']), async () => {
+      const tpl = CO.contractDocx ? await phGet('contract.docx') : null;
+      if (tpl) {
+        try { return [new File([await contractDocx(o, r, tpl)], name + '.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })]; }
+        catch (e) { console.warn('договор в Word не собрался, делаю PDF', e); }
+      }
+      return [new File([pdfFromJpegs(await contractPagesCanvas(o, r))], name + '.pdf', { type: 'application/pdf' })];
+    }, 'Договор');
   }
   else if (b.id === 'ordProd') {
     save(); repScope = 'all';
@@ -5431,34 +5441,238 @@ const DEFAULT_CONTRACT = `ДОГОВОР № {Номер договора}
 Паспорт: ________________________
 
 Подпись ____________ / ____________`;
-// текст договора из Word (.docx): это zip, внутри word/document.xml — абзацы <w:p>, текст <w:t>, табуляция <w:tab>
-async function docxText(file) {
-  const b = new Uint8Array(await file.arrayBuffer()), dv = new DataView(b.buffer);
+/* ---------- договор компании в Word (.docx) ----------
+   .docx — это zip. Текст лежит в word/document.xml: абзацы <w:p>, куски текста <w:t> внутри «прогонов» <w:r>
+   (у каждого прогона своё оформление), табуляция <w:tab>, перенос строки <w:br>.
+   Компания правит текст у нас (ставит поля {…}); при выпуске договора мы сравниваем исходный текст файла
+   с итоговым (поля уже заполнены) и переносим только изменённые места в те же прогоны —
+   шапка, логотип, шрифты, таблицы остаются как в оригинале. В конец добавляем спецификацию картинками. */
+const WNS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function readZip(b) {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   let e = b.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
   if (e < 0) throw new Error('not a zip');
-  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
-  for (let i = 0; i < n; i++) {
-    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
-    if (new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl)) === 'word/document.xml') {
-      const ds = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = b.subarray(ds, ds + size);
-      const xml = method === 0 ? raw : new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-      const doc = new DOMParser().parseFromString(new TextDecoder().decode(xml), 'application/xml');
-      const WN = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-      return [...doc.getElementsByTagNameNS(WN, 'p')].map(par => [...par.getElementsByTagNameNS(WN, '*')]
-        .map(x => x.localName === 't' ? x.textContent : x.localName === 'tab' ? '\t' : x.localName === 'br' ? '\n' : '').join(''))
-        .join('\n').replace(/\n{3,}/g, '\n\n').trim();
-    }
-    p += 46 + nl + xl + cl;
+  const out = []; let p = dv.getUint32(e + 16, true);
+  for (let i = 0, n = dv.getUint16(e + 10, true); i < n; i++) {
+    const nl = dv.getUint16(p + 28, true), off = dv.getUint32(p + 42, true);
+    const ds = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), csize = dv.getUint32(p + 20, true);
+    out.push({ name: new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl)), method: dv.getUint16(p + 10, true), crc: dv.getUint32(p + 16, true),
+      csize, usize: dv.getUint32(p + 24, true), time: dv.getUint16(p + 12, true), date: dv.getUint16(p + 14, true), data: b.subarray(ds, ds + csize) });
+    p += 46 + nl + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
   }
-  throw new Error('no word/document.xml');
+  return out;
 }
-async function contractPagesCanvas(o, r) {
-  const now = new Date(), ds = now.toLocaleDateString('ru-RU'), out = [], co = coInfo(), no = String(o.id).slice(-5);
-  const M = 46, R = PDF_W - 46, BOT = PDF_H - 70, INK = '#000', MUT = '#555', LINE = '#bbb', blank = '________________';
+const unzipEntry = async en => en.method === 0 ? en.data : new Uint8Array(await new Response(new Blob([en.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const storeEntry = (name, u8) => ({ name, method: 0, crc: crc32(u8), csize: u8.length, usize: u8.length, time: 0, date: 33, data: u8 });   // date 33 = 1.1.1980
+function writeZip(entries) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const en of entries) {
+    const nm = enc.encode(en.name), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, en.method, true);
+    h.setUint16(10, en.time, true); h.setUint16(12, en.date, true); h.setUint32(14, en.crc, true); h.setUint32(18, en.csize, true); h.setUint32(22, en.usize, true); h.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(h.buffer), nm, en.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, en.method, true);
+    c.setUint16(12, en.time, true); c.setUint16(14, en.date, true); c.setUint32(16, en.crc, true); c.setUint32(20, en.csize, true); c.setUint32(24, en.usize, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + en.data.length;
+  }
+  const size = cen.reduce((a, x) => a + x.length, 0), z = new DataView(new ArrayBuffer(22));
+  z.setUint32(0, 0x06054b50, true); z.setUint16(8, entries.length, true); z.setUint16(10, entries.length, true); z.setUint32(12, size, true); z.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(z.buffer)]);
+}
+// Текст документа и где лежит каждый его символ: куски <w:t>, табуляции, переносы и концы абзацев.
+function docxModel(doc) {
+  const segs = []; let pos = 0;
+  const add = (t, node, p, len, text = '') => { segs.push({ t, node, p, s: pos, e: pos + len, text }); pos += len; };
+  const walk = (el, p) => {
+    for (const x of el.children) {
+      if (x.namespaceURI === WNS && x.localName === 'p') continue;          // вложенный абзац (надпись) — пойдёт своим ходом
+      if (x.localName === 'Fallback') continue;                           // запасная копия надписи для старого Word
+      if (x.namespaceURI === WNS && x.localName === 't') add('t', x, p, x.textContent.length, x.textContent);
+      else if (x.namespaceURI === WNS && x.localName === 'tab' && el.localName === 'r') add('tab', x, p, 1, '\t');
+      else if (x.namespaceURI === WNS && (x.localName === 'br' || x.localName === 'cr') && el.localName === 'r') add('br', x, p, 1, '\n');
+      else walk(x, p);
+    }
+  };
+  const body = doc.getElementsByTagNameNS(WNS, 'body')[0];
+  for (const p of body.getElementsByTagNameNS(WNS, 'p')) {
+    let a = p.parentNode, skip = false; while (a && a !== body) { if (a.localName === 'Fallback') { skip = true; break; } a = a.parentNode; }
+    if (skip) continue;
+    walk(p, p); add('par', null, p, 1, '\n');
+  }
+  return { segs, text: segs.map(x => x.text).join('') };
+}
+const docxXml = async (entries, name) => { const en = entries.find(x => x.name === name); return en ? new DOMParser().parseFromString(new TextDecoder().decode(await unzipEntry(en)), 'application/xml') : null; };
+async function docxText(file) {
+  const doc = await docxXml(readZip(new Uint8Array(await file.arrayBuffer())), 'word/document.xml');
+  if (!doc) throw new Error('no word/document.xml');
+  return docxModel(doc).text.replace(/\n$/, '');
+}
+// Разница двух текстов по словам (алгоритм Майерса): [{ pos, del, ins }] — позиции в исходном тексте.
+function textDiff(A, B) {
+  const tok = t => t.match(/[0-9A-Za-zА-Яа-яЁё]+|\s|[^\s0-9A-Za-zА-Яа-яЁё]+/g) || [];
+  const a = tok(A), b = tok(B), N = a.length, M = b.length, MAX = N + M, V = new Int32Array(2 * MAX + 2), trace = [];
+  let D = -1;
+  outer: for (let d = 0; d <= Math.min(MAX, 4000); d++) {
+    trace.push(V.slice(MAX - d, MAX + d + 1));
+    for (let k = -d; k <= d; k += 2) {
+      let x = k === -d || (k !== d && V[MAX + k - 1] < V[MAX + k + 1]) ? V[MAX + k + 1] : V[MAX + k - 1] + 1, y = x - k;
+      while (x < N && y < M && a[x] === b[y]) { x++; y++; }
+      V[MAX + k] = x;
+      if (x >= N && y >= M) { D = d; break outer; }
+    }
+  }
+  if (D < 0) return null;
+  const script = []; let x = N, y = M;                                    // идём с конца: '=', '-' (из a), '+' (из b)
+  for (let d = D; d > 0; d--) {
+    const Vp = trace[d], at = k => Vp[k + d], k = x - y;
+    const pk = k === -d || (k !== d && at(k - 1) < at(k + 1)) ? k + 1 : k - 1, px = at(pk), py = px - pk;
+    while (x > px && y > py) { script.push(['=', a[--x]]); y--; }
+    if (x === px) script.push(['+', b[--y]]); else script.push(['-', a[--x]]);
+  }
+  while (x > 0) { script.push(['=', a[--x]]); y--; }
+  script.reverse();
+  const ops = []; let pos = 0, cur = null;
+  for (const [t, w] of script) {
+    if (t === '=') { cur = null; pos += w.length; continue; }
+    if (!cur) ops.push(cur = { pos, del: 0, ins: '' });
+    if (t === '-') { cur.del += w.length; pos += w.length; } else cur.ins += w;
+  }
+  // правки, между которыми только пробел, — одна правка; общее начало и конец не трогаем
+  const out = [];
+  for (const op of ops) {
+    const last = out[out.length - 1], gap = last ? A.slice(last.pos + last.del, op.pos) : null;
+    if (last && gap.length <= 3 && !gap.trim()) { last.ins += gap + op.ins; last.del = op.pos + op.del - last.pos; }
+    else out.push({ ...op });
+  }
+  for (const op of out) {
+    let d = A.substr(op.pos, op.del);
+    while (d && op.ins && d[0] === op.ins[0]) { d = d.slice(1); op.ins = op.ins.slice(1); op.pos++; op.del--; }
+    while (d && op.ins && d[d.length - 1] === op.ins[op.ins.length - 1]) { d = d.slice(0, -1); op.ins = op.ins.slice(0, -1); op.del--; }
+  }
+  return out.filter(op => op.del || op.ins);
+}
+// Перенести правки в документ, не трогая оформление вокруг.
+function docxApply(doc, model, ops) {
+  const { segs } = model;
+  const keep = t => t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+  const el = n => doc.createElementNS(WNS, 'w:' + n);
+  const insertAt = (t, off, text) => {
+    const cur = t.textContent, before = cur.slice(0, off), after = cur.slice(off), parts = text.split(/(\n|\t)/);
+    keep(t);
+    if (parts.length === 1) { t.textContent = before + text + after; return; }
+    t.textContent = before + parts[0]; let last = t;
+    for (let i = 1; i < parts.length; i += 2) {
+      const sep = el(parts[i] === '\n' ? 'br' : 'tab'), nt = el('t'); nt.textContent = parts[i + 1]; keep(nt);
+      last.after(sep); sep.after(nt); last = nt;
+    }
+    last.textContent += after;
+  };
+  const newRun = (p, beforeNode) => {                                      // новый прогон с оформлением соседнего
+    const r = el('r'), ref = beforeNode?.parentNode?.localName === 'r' ? beforeNode.parentNode : [...p.getElementsByTagNameNS(WNS, 'r')].pop();
+    const rpr = ref?.getElementsByTagNameNS(WNS, 'rPr')[0]; if (rpr) r.appendChild(rpr.cloneNode(true));
+    const t = el('t'); keep(t); r.appendChild(t);
+    if (beforeNode?.parentNode?.localName === 'r') beforeNode.parentNode.before(r); else p.appendChild(r);
+    return t;
+  };
+  for (const op of [...ops].sort((x, y) => y.pos - x.pos)) {
+    const a = op.pos, b = a + op.del;
+    let target = null, toff = 0;
+    if (op.del) {
+      for (const sg of segs) {
+        if (sg.s >= b || sg.e <= a) continue;
+        if (sg.t === 't') {
+          const lo = Math.max(a, sg.s) - sg.s, hi = Math.min(b, sg.e) - sg.s, cur = sg.node.textContent;
+          if (!target) { target = sg.node; toff = lo; }
+          sg.node.textContent = cur.slice(0, lo) + cur.slice(hi);
+        } else if ((sg.t === 'tab' || sg.t === 'br') && sg.s >= a && sg.e <= b) sg.node.remove();
+      }
+    }
+    if (!op.ins) continue;
+    if (!target) {
+      const inT = segs.find(sg => sg.t === 't' && sg.s < a && a < sg.e), prev = segs.find(sg => sg.t === 't' && sg.e === a && sg.s < a), next = segs.find(sg => sg.t === 't' && sg.s === a && sg.e > a);
+      if (inT) { target = inT.node; toff = a - inT.s; }
+      else if (prev) { target = prev.node; toff = a - prev.s; }
+      else if (next) { target = next.node; toff = 0; }
+      else {
+        const at = segs.find(sg => sg.s <= a && a < sg.e) || segs[segs.length - 1];
+        if (!at) continue;
+        target = newRun(at.p, at.t === 'tab' || at.t === 'br' ? at.node : null); toff = 0;
+      }
+    }
+    insertAt(target, toff, op.ins);
+  }
+}
+// Спецификация в конце документа: каждая страница — картинка на ширину текста, с новой страницы.
+function docxAddSpec(doc, rels, types, imgs) {
+  const body = doc.getElementsByTagNameNS(WNS, 'body')[0], sect = [...body.children].filter(x => x.localName === 'sectPr').pop();
+  const num = (n, k, d) => { const x = sect?.getElementsByTagNameNS(WNS, n)[0]; const v = x && +x.getAttributeNS(WNS, k); return v > 0 ? v : d; };
+  const pw = num('pgSz', 'w', 11906), ph = num('pgSz', 'h', 16838);
+  const availW = pw - num('pgMar', 'left', 1134) - num('pgMar', 'right', 850), availH = ph - num('pgMar', 'top', 1134) - num('pgMar', 'bottom', 1134) - 400;
+  const k = Math.min(availW / PDF_W, availH / PDF_H), cx = Math.round(PDF_W * k * 635), cy = Math.round(PDF_H * k * 635);
+  const RNS = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  let xml = '';
+  imgs.forEach((_, i) => {
+    const id = 'rIdMebelSpec' + (i + 1);
+    const rel = rels.createElementNS(RNS, 'Relationship');
+    rel.setAttribute('Id', id); rel.setAttribute('Type', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image'); rel.setAttribute('Target', `media/mebel_spec${i + 1}.jpeg`);
+    rels.documentElement.appendChild(rel);
+    xml += `<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${9000 + i}" name="Спецификация ${i + 1}"/>`
+      + `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${9000 + i}" name="mebel_spec${i + 1}.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>`
+      + `<pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  });
+  const frag = new DOMParser().parseFromString(`<x xmlns:w="${WNS}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${xml}</x>`, 'application/xml');
+  for (const p of [...frag.documentElement.children]) { const n = doc.importNode(p, true); sect ? sect.before(n) : body.appendChild(n); }
+  const CT = 'http://schemas.openxmlformats.org/package/2006/content-types';
+  if (![...types.documentElement.children].some(x => x.localName === 'Default' && /^jpe?g$/i.test(x.getAttribute('Extension')) && x.getAttribute('Extension').toLowerCase() === 'jpeg')) {
+    const d = types.createElementNS(CT, 'Default'); d.setAttribute('Extension', 'jpeg'); d.setAttribute('ContentType', 'image/jpeg'); types.documentElement.insertBefore(d, types.documentElement.firstChild);
+  }
+}
+const xmlOut = d => new TextEncoder().encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + new XMLSerializer().serializeToString(d).replace(/^<\?xml[^>]*\?>\s*/, ''));
+// Готовый договор в Word: текст компании с полями из заказа + спецификация с эскизами.
+async function contractDocx(o, r, blob) {
+  const entries = readZip(new Uint8Array(await blob.arrayBuffer()));
+  const doc = await docxXml(entries, 'word/document.xml'), rels = await docxXml(entries, 'word/_rels/document.xml.rels'), types = await docxXml(entries, '[Content_Types].xml');
+  if (!doc || !rels || !types) throw new Error('bad docx');
+  const model = docxModel(doc), { fill } = contractData(o, r);
+  const orig = model.text.replace(/\n$/, ''), edited = (CO.contract ?? '').replace(/\r\n?/g, '\n');
+  const want = fill(edited.trim() ? edited : orig);                       // текст стёрли — берём файл как есть
+  const ops = textDiff(orig, want);
+  if (!ops) throw new Error('too many changes');
+  docxApply(doc, model, ops);
+  const pages = await contractPagesCanvas(o, r, true);
+  docxAddSpec(doc, rels, types, pages);
+  const changed = { 'word/document.xml': xmlOut(doc), 'word/_rels/document.xml.rels': xmlOut(rels), '[Content_Types].xml': xmlOut(types) };
+  const out = entries.filter(en => !en.name.startsWith('word/media/mebel_spec')).map(en => changed[en.name] ? storeEntry(en.name, changed[en.name]) : en);
+  pages.forEach((p, i) => out.push(storeEntry(`word/media/mebel_spec${i + 1}.jpeg`, p.jpg)));
+  return writeZip(out);
+}
+// всё, что подставляется в договор: номер, суммы, сроки и поля {…}
+function contractData(o, r) {
+  const now = new Date(), ds = now.toLocaleDateString('ru-RU'), co = coInfo(), no = String(o.id).slice(-5), blank = '________________';
   const total = Math.round(r.total), pct = Math.min(100, co.prepay || 50);
   const prepay = o.prepay > 0 ? Math.min(total, o.prepay) : Math.round(total * pct / 100 / 100) * 100;
   const inst = o.install ? new Date(o.install + 'T00:00').toLocaleDateString('ru-RU') : '';
   const who = co.legal || co.name || blank;
+  const days = co.days ? co.days + ' ' + plural(co.days, 'рабочий день', 'рабочих дня', 'рабочих дней') : '____ рабочих дней';
+  const vals = {
+    'номер договора': no, 'дата договора': `«${String(now.getDate()).padStart(2, '0')}» ${now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).split(' ')[1]} ${now.getFullYear()} г.`,
+    'город': co.city, 'исполнитель': who === blank ? '' : who, 'инн': co.inn, 'адрес компании': co.addr, 'телефон компании': co.phone,
+    'заказчик': o.client, 'телефон заказчика': o.phone, 'адрес установки': o.address,
+    'изделия': r.items.map(it => `${it.name} (${it.s.W} × ${it.s.H} × ${it.s.D} мм)`).join('; '),
+    'цена': money(total), 'предоплата': money(prepay), 'остаток': money(total - prepay),
+    'срок изготовления': days, 'дата установки': inst || 'согласовывается Сторонами дополнительно', 'гарантия': co.warranty ? co.warranty + ' мес.' : '____ мес.',
+  };
+  const fill = t => t.replace(/\{([^{}\n]{1,40})\}/g, (m, k) => { const key = k.trim().toLowerCase().replace(/ё/g, 'е'); return key in vals ? (vals[key] || blank) : m; });
+  return { ds, co, no, blank, total, prepay, inst, who, days, fill };
+}
+// specOnly — только Приложение № 1 (картинками для договора в Word), с узкими полями
+async function contractPagesCanvas(o, r, specOnly = false) {
+  const { ds, co, no, total, prepay, inst, days, fill } = contractData(o, r), out = [];
+  const M = specOnly ? 16 : 46, R = PDF_W - M, BOT = PDF_H - 70, INK = '#000', MUT = '#555', LINE = '#bbb';
   let cv, c, y, page = 0;
   const F = (sz, b = '') => (c.font = `${b} ${sz}px "Times New Roman", Times, serif`);
   const txt = (t, x, yy, sz = 10.5, b = '', al = 'left', color = INK) => { F(sz, b); c.fillStyle = color; c.textAlign = al; c.fillText(String(t), x, yy); };
@@ -5470,7 +5684,7 @@ async function contractPagesCanvas(o, r) {
   const flush = async () => {
     c.fillStyle = LINE; c.fillRect(M, PDF_H - 52, R - M, 0.6);
     txt('Исполнитель ____________', M, PDF_H - 36, 9, '', 'left', MUT);
-    txt(`Договор № ${no} · стр. ${page}`, PDF_W / 2, PDF_H - 36, 9, '', 'center', MUT);
+    txt(specOnly ? `Приложение № 1 к договору № ${no} · стр. ${page}` : `Договор № ${no} · стр. ${page}`, PDF_W / 2, PDF_H - 36, 9, '', 'center', MUT);
     txt('Заказчик ____________', R, PDF_H - 36, 9, '', 'right', MUT);
     const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92));
     out.push({ w: cv.width, h: cv.height, jpg: new Uint8Array(await blob.arrayBuffer()), links: [] });
@@ -5488,16 +5702,7 @@ async function contractPagesCanvas(o, r) {
   };
 
   // ---- договор: свой текст компании или наш образец, поля {…} заполняются из заказа ----
-  const days = co.days ? co.days + ' ' + plural(co.days, 'рабочий день', 'рабочих дня', 'рабочих дней') : '____ рабочих дней';
-  const vals = {
-    'номер договора': no, 'дата договора': `«${String(now.getDate()).padStart(2, '0')}» ${now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).split(' ')[1]} ${now.getFullYear()} г.`,
-    'город': co.city, 'исполнитель': who === blank ? '' : who, 'инн': co.inn, 'адрес компании': co.addr, 'телефон компании': co.phone,
-    'заказчик': o.client, 'телефон заказчика': o.phone, 'адрес установки': o.address,
-    'изделия': r.items.map(it => `${it.name} (${it.s.W} × ${it.s.H} × ${it.s.D} мм)`).join('; '),
-    'цена': money(total), 'предоплата': money(prepay), 'остаток': money(total - prepay),
-    'срок изготовления': days, 'дата установки': inst || 'согласовывается Сторонами дополнительно', 'гарантия': co.warranty ? co.warranty + ' мес.' : '____ мес.',
-  };
-  const fill = t => t.replace(/\{([^{}\n]{1,40})\}/g, (m, k) => { const key = k.trim().toLowerCase().replace(/ё/g, 'е'); return key in vals ? (vals[key] || blank) : m; });
+  if (!specOnly) {
   await newPage();
   let first = true;
   for (const raw of fill(CO.contract?.trim() || DEFAULT_CONTRACT).split('\n')) {
@@ -5515,6 +5720,7 @@ async function contractPagesCanvas(o, r) {
       await need(18); txt(ln.slice(0, tab).trim(), M, y, 10.5); txt(ln.slice(tab + 1).trim(), R, y, 10.5, '', 'right'); y += 18; continue;
     }
     await para(ln.replace(/\t+/g, ' '));
+  }
   }
 
   // ---- Приложение № 1: спецификация ----
@@ -5584,8 +5790,9 @@ function renderCompany() {
   $('#coBody').innerHTML = `<h3>Моя компания</h3><p class="note">Эти данные видит клиент в предложении (в PDF и на странице по ссылке) и в договоре.</p>
     <div class="pgrid">${f.map(([k, l, t, ph]) => `<label>${l}<input type="${t}" ${t === 'number' ? 'inputmode="numeric" min="0"' : ''} data-co="${k}" value="${esc(CO[k] ?? '')}" placeholder="${ph}"></label>`).join('')}</div>
     <h3>Мой договор</h3>
-    <p class="note">У каждой компании свой договор. Загрузите его из Word или вставьте текст. Туда, где должны быть данные заказа, поставьте поля: нажмите на поле, и оно встанет туда, где курсор. Эскизы, цвета и размеры добавятся к договору сами, отдельным приложением «Спецификация». Если поле пустое, используется наш образец.</p>
-    <div class="row"><label class="btn sec sm">Загрузить из Word (.docx)<input type="file" accept=".docx,.txt" data-cfile hidden></label><button type="button" class="btn sec sm" data-cdef>Взять наш образец</button></div>
+    <p class="note">У каждой компании свой договор. Загрузите его из Word: договор клиенту пойдёт файлом Word с вашим оформлением — шапкой, логотипом, шрифтами и таблицами. Туда, где должны быть данные заказа, поставьте поля: выделите пустое место и нажмите поле. Эскизы, цвета и размеры добавятся в конец договора сами — «Спецификация». Без своего файла договор будет в PDF по нашему образцу или по тексту ниже.</p>
+    ${CO.contractDocx ? `<div class="cfile"><b>Файл: ${esc(CO.contractDocx)}</b><small>Договор пойдёт в Word с вашим оформлением. Меняйте в тексте ниже только нужные места — остальное в файле останется как есть.</small></div>` : ''}
+    <div class="row"><label class="btn sec sm">${CO.contractDocx ? 'Загрузить другой файл' : 'Загрузить из Word (.docx)'}<input type="file" accept=".docx,.txt" data-cfile hidden></label><button type="button" class="btn sec sm" data-cdef>Взять наш образец</button>${CO.contractDocx ? '<button type="button" class="linkbtn danger" data-cnodocx>Убрать файл Word</button>' : ''}</div>
     <span class="lbl">Поля — подставятся из заказа</span>
     <div class="chips cfields">${CONTRACT_FIELDS.map(x => `<button type="button" data-cf="${esc(x)}">{${esc(x)}}</button>`).join('')}</div>
     <textarea class="ctext" data-contract rows="16" spellcheck="false" placeholder="Пусто — в PDF пойдёт наш образец договора">${esc(CO.contract || '')}</textarea>
@@ -5594,7 +5801,7 @@ function renderCompany() {
 // подсказка под текстом договора: какие поля стоят и каких полей нет
 function contractNote() {
   const t = CO.contract?.trim();
-  if (!t) return 'Сейчас используется наш образец договора.';
+  if (!t) return 'Сейчас используется наш образец договора (PDF).';
   const used = CONTRACT_FIELDS.filter(x => new RegExp('\\{\\s*' + x + '\\s*\\}', 'i').test(t));
   const bad = [...t.matchAll(/\{([^{}\n]{1,40})\}/g)].map(m => m[1].trim()).filter(k => !CONTRACT_FIELDS.some(x => x.toLowerCase() === k.toLowerCase()));
   return (used.length ? `Полей в договоре: ${used.length}.` : '<b>В тексте нет ни одного поля — данные заказа не подставятся.</b>')
@@ -5613,8 +5820,11 @@ $('#coBody').addEventListener('click', e => {
     ta.value = ta.value.slice(0, a) + ins + ta.value.slice(z); ta.focus(); ta.selectionStart = ta.selectionEnd = a + ins.length;
     saveContract(ta.value);
   } else if (b.hasAttribute('data-cdef')) {
-    if (ta.value.trim() && !confirm('Заменить ваш текст договора нашим образцом?')) return;
-    ta.value = DEFAULT_CONTRACT; saveContract(ta.value);
+    if (ta.value.trim() && !confirm('Заменить ваш договор нашим образцом?' + (CO.contractDocx ? ' Файл Word будет убран.' : ''))) return;
+    CO.contractDocx = ''; phDelK('contract.docx'); saveContract(DEFAULT_CONTRACT); renderCompany();
+  } else if (b.hasAttribute('data-cnodocx')) {
+    if (!confirm('Убрать файл Word? Договор будет в PDF по тексту ниже, без вашего оформления.')) return;
+    CO.contractDocx = ''; phDelK('contract.docx'); saveContract(ta.value); renderCompany();
   }
 });
 $('#coBody').addEventListener('change', async e => {
@@ -5623,10 +5833,12 @@ $('#coBody').addEventListener('change', async e => {
   const ta = $('#coBody [data-contract]'), n = $('#cMsg');
   if (ta.value.trim() && !confirm('Заменить текущий текст договора текстом из файла?')) return;
   try {
-    const t = /\.docx$/i.test(file.name) ? await docxText(file) : (await file.text()).replace(/\r\n?/g, '\n');
+    const docx = /\.docx$/i.test(file.name);
+    const t = docx ? await docxText(file) : (await file.text()).replace(/\r\n?/g, '\n');
     if (!t.trim()) throw new Error('empty');
-    ta.value = t; saveContract(t);
-    n.innerHTML = `Текст из «${esc(file.name)}» загружен. Проверьте его и поставьте поля вместо пустых мест (________). ` + contractNote();
+    if (docx) { await phPut('contract.docx', file); CO.contractDocx = file.name.slice(0, 80); } else { CO.contractDocx = ''; phDelK('contract.docx'); }
+    saveContract(t); renderCompany();
+    $('#cMsg').innerHTML = `Договор из «${esc(file.name)}» загружен. Теперь поставьте поля вместо пустых мест (________): выделите пустое место и нажмите нужное поле. ` + contractNote();
   } catch { n.innerHTML = '<b>Не получилось прочитать файл.</b> Нужен файл .docx (в Word: «Сохранить как» → «Документ Word»). Или скопируйте текст договора и вставьте сюда.'; }
 });
 

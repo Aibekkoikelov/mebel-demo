@@ -7704,7 +7704,11 @@ $('#wLogin').onclick = () => { closeWelcome(); if (!mode) setMode('client', true
 
 if (mode === 'company') adv = true;
 if (location.hash.startsWith('#offer=')) showOffer(location.hash.slice(7));
-else { showWelcome(); renderStep(); route(); }
+else {
+  let stay = null; try { stay = sessionStorage.getItem('mk.stay'); sessionStorage.removeItem('mk.stay'); } catch {}
+  if (stay !== null && mode) { setMode(mode); setTimeout(() => window.scrollTo({ top: +stay || 0, behavior: 'instant' }), 60); }
+  else { showWelcome(); renderStep(); route(); }
+}
 if (hasToken()) api('GET', '/api/me').then(r => onLogin(r.user)).catch(() => {});
 
 // Установка как приложение (PWA)
@@ -7854,8 +7858,10 @@ $('#mTour').onclick = startTour;
 // язык интерфейса: кнопка вверху, «Ещё» и экран приветствия
 const nextLang = () => LANGS[(LANGS.findIndex(l => l.id === lang) + 1) % LANGS.length].id;
 $('#langBtn').textContent = lang === 'ru' ? 'RU' : lang.toUpperCase();
-$('#langBtn').onclick = () => setLang(nextLang());
-$('#mLang').onclick = () => setLang(nextLang());
+// смена языка перезагружает страницу — запоминаем, что остаёмся там же, где были (без экрана выбора)
+const changeLang = v => { try { if ($('#welcome').hidden && mode) sessionStorage.setItem('mk.stay', String(Math.round(scrollY))); } catch {} setLang(v); };
+$('#langBtn').onclick = () => changeLang(nextLang());
+$('#mLang').onclick = () => changeLang(nextLang());
 $('#wLang').innerHTML = LANGS.map(l => `<button data-lang="${l.id}"${l.id === lang ? ' aria-pressed="true"' : ''}>${l.name}</button>`).join('');
 $('#wLang').onclick = e => { const b = e.target.closest('[data-lang]'); if (b && b.dataset.lang !== lang) setLang(b.dataset.lang); };
 addEventListener('keydown', e => { if (tourI < 0) return; if (e.key === 'Escape') endTour(); if (e.key === 'ArrowRight') $('#tnext').click(); if (e.key === 'ArrowLeft') $('#tprev').click(); });

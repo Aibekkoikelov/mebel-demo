@@ -644,11 +644,11 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
 /* обучение: затемнение, подсветка нужного места и подсказка рядом */
 .tourbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--pan);color:var(--acc);font-weight:800;font-size:17px;flex:none;margin-left:auto}
 @media(min-width:701px){.tourbtn{margin-left:0}}
-.tour{position:fixed;inset:0;z-index:100;opacity:0;transition:opacity .25s ease}
+.tour{position:fixed;inset:0;z-index:100;opacity:0;transition:opacity .45s ease}
 .tour.on{opacity:1}
 .tspot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,6,4,.72);outline:3px solid var(--acc);outline-offset:3px;top:0;left:0;will-change:transform,width,height;pointer-events:none}
-.tcard{position:fixed;width:min(360px,calc(100vw - 24px));background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.5);transition:top .45s cubic-bezier(.4,0,.2,1),left .45s cubic-bezier(.4,0,.2,1),opacity .2s ease,transform .2s ease}
-.tcard.fade{opacity:0;transform:translateY(6px)}
+.tcard{position:fixed;width:min(360px,calc(100vw - 24px));background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.5);transition:top .6s cubic-bezier(.4,0,.2,1),left .6s cubic-bezier(.4,0,.2,1),opacity .55s cubic-bezier(.2,0,.2,1),transform .6s cubic-bezier(.2,0,.2,1)}
+.tcard.fade{opacity:0;transform:translateY(10px) scale(.98);transition:opacity .3s ease,transform .3s ease}
 .tcard small{color:var(--acc);font-weight:700;font-size:12px;letter-spacing:.04em}
 .tcard b{display:block;font-size:18px;margin:4px 0 6px}
 .tcard p{color:var(--mut);font-size:15px;line-height:1.45;margin:0 0 14px}
@@ -659,8 +659,8 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
 
 /* плавная смена разделов */
 @keyframes vfade{from{opacity:0}to{opacity:1}}
-.view.on{animation:vfade .2s ease backwards}
-.swap{animation:vfade .18s ease backwards}
+.view.on{animation:vfade .38s cubic-bezier(.2,0,.2,1) backwards}
+.swap{animation:vfade .32s cubic-bezier(.2,0,.2,1) backwards}
 /* полоса прокрутки всегда занимает место — страница не сдвигается вбок, когда меняется её высота */
 html{scrollbar-gutter:stable}
 @media (prefers-reduced-motion:reduce){.view.on,.swap{animation:none}.tspot,.tcard{transition:none}}
@@ -6633,7 +6633,7 @@ async function tourShow(i, dir = 1) {
   tourBusy = true; tourI = i;
   const st = tourList[i], cd = $('#tcard'), sp = $('#tspot');
   cd.classList.add('fade');
-  await tourSleep(180);
+  await tourSleep(320);   // подсказка спокойно гаснет
   if (st.go && view !== st.go) { location.hash = st.go; await tourSleep(320); }
   if (st.pre) { st.pre(); await tourSleep(260); }
   if (seq !== tourSeq) return;
@@ -6648,7 +6648,10 @@ async function tourShow(i, dir = 1) {
   $('#tprev').hidden = i === 0;
   $('#tnext').textContent = i === tourList.length - 1 ? 'Понятно' : 'Далее';
   tourEl = tourVisible(el) ? el : null; tourBusy = false;
-  requestAnimationFrame(() => cd.classList.remove('fade'));
+  // подсказка проявляется, когда рамка почти доехала — не мелькает на ходу
+  for (let t = 0; t < 900; t += 50) { const g = tourTarget(), c = tourCur; if (!c || Math.abs(g.x - c.x) + Math.abs(g.y - c.y) + Math.abs(g.w - c.w) + Math.abs(g.h - c.h) < 24) break; await tourSleep(50); }
+  if (seq !== tourSeq) return;
+  cd.classList.remove('fade');
 }
 // Подсветка плавно «перетекает»: каждый кадр приближается к текущему положению и размеру блока.
 // Так она едет и меняет размер одновременно — во время прокрутки, смены раздела и пока блок дорисовывается.
@@ -6664,7 +6667,7 @@ function tourFrame(t) {
   if (tourI < 0) { tourRaf = 0; return; }
   const dt = Math.min(64, t - (tourT || t)); tourT = t;
   const g = tourTarget(), c = tourCur || (tourCur = { x: g.x + g.w / 2, y: g.y + g.h / 2, w: 0, h: 0 });
-  const k = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1 - Math.exp(-dt / 85);
+  const k = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1 - Math.exp(-dt / 150);
   for (const q of ['x', 'y', 'w', 'h']) { c[q] += (g[q] - c[q]) * k; if (Math.abs(g[q] - c[q]) < 0.3) c[q] = g[q]; }
   const sp = $('#tspot'), cd = $('#tcard');
   sp.style.transform = `translate(${c.x}px,${c.y}px)`; sp.style.width = c.w + 'px'; sp.style.height = c.h + 'px';

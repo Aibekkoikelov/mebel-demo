@@ -5086,6 +5086,9 @@ function renderOrder() {
       <div class="dgroup"><h3>Клиенту</h3>
         <div class="dcard main"><div><b>Ссылка на предложение</b><small>Клиент откроет на телефоне: мебель в 3D, цена, кнопка «Согласен»</small></div><button class="btn sm" id="ordLink">Отправить</button></div>
         <div class="dcard"><div><b>Предложение в PDF</b><small>Для организаций и печати</small></div><button class="btn sec sm" id="ordOffer">PDF</button></div>
+        ${stageIdx(stage) >= stageIdx('agreed')
+          ? `<div class="dcard"><div><b>Договор</b><small>Клиент согласился: текст договора и спецификация — эскизы, цвета, размеры, цена и сроки</small></div><button class="btn sec sm" id="ordContract">PDF</button></div>`
+          : `<div class="dcard"><div><b>Договор</b><small>Откроется, когда клиент согласится: поставьте этап «Согласован»</small></div><button class="btn sec sm" disabled>PDF</button></div>`}
       </div>
       <div class="dgroup"><h3>В цех</h3>
         <div class="dcard"><div><b>Задание на производство</b><small>Фурнитура и деталировка</small></div><button class="btn sec sm" id="ordProd">PDF</button></div>
@@ -5146,6 +5149,11 @@ $('#ordView').addEventListener('click', e => {
   else if (b.id === 'ordOffer') {
     const r = orderCalc(o);
     shareFiles(b, JSON.stringify([o, P, CO, 'offer']), async () => [new File([pdfFromJpegs(await offerPagesCanvas(o, r, localHost() ? '' : await offerLink(o, r)))], safeName(`Предложение ${o.client} ${new Date().toLocaleDateString('ru-RU')}`).slice(0, 150) + '.pdf', { type: 'application/pdf' })], 'Предложение');
+  }
+  else if (b.id === 'ordContract') {
+    save();
+    const r = orderCalc(o);
+    shareFiles(b, JSON.stringify([o, P, CO, 'contract']), async () => [new File([pdfFromJpegs(await contractPagesCanvas(o, r))], safeName(`Договор ${o.client} ${new Date().toLocaleDateString('ru-RU')}`).slice(0, 150) + '.pdf', { type: 'application/pdf' })], 'Договор');
   }
   else if (b.id === 'ordProd') {
     save(); repScope = 'all';
@@ -5329,13 +5337,194 @@ async function offerPagesCanvas(o, r, url) {
   return out;
 }
 
+/* ---------- договор с клиентом → PDF ----------
+   Текст договора на изготовление мебели и Приложение № 1 «Спецификация»: по каждому изделию эскиз с дверями
+   и эскиз внутри с размерами, цвета корпуса и фасадов, двери и фурнитура, наполнение отделений.
+   Внизу каждой страницы — места для подписей сторон. */
+const slideTxt = s => ({ roll: 'роликовые', ball: 'шариковые', hidden: 'скрытые с доводчиком' })[s.slide] || '';
+const doorFillTxt = s => s.type !== 'coupe' ? '' : ({ mirror: 'зеркало', combo: 'ЛДСП и зеркало через одну' })[s.doorFill] || 'ЛДСП';
+// эскиз без дверей: полки, штанги, ящики; сверху — ширины отделений, снизу и справа — габариты
+function insideSvg(p) {
+  const s = normalizeProject(p), g = geom(s), bc = col(s.body).c, ed = shade(bc, -80), bx = miniBox(s, true), f = bx.fs;
+  const R = (x, y, w, h, fill) => `<rect x="${x}" y="${s.H - y - h}" width="${w}" height="${h}" fill="${fill}" stroke="${ed}" stroke-width="5"/>`;
+  const top = f * 1.4;
+  let o = `<svg viewBox="${bx.x} ${bx.y - top} ${bx.w} ${bx.h + top}" aria-hidden="true">`;
+  o += R(0, 0, s.W, s.H, shade(bc, -14)) + R(0, 0, T, s.H, bc) + R(s.W - T, 0, T, s.H, bc) + R(T, s.H - T, s.W - 2 * T, T, bc) + R(T, PL, s.W - 2 * T, T, bc) + R(T, 0, s.W - 2 * T, PL, shade(bc, -30));
+  const y0 = PL + T, c = '#4a3f35';
+  for (let i = 0; i < g.n; i++) {
+    const { x: xs, w: sw } = g.secs[i];
+    if (i < g.n - 1) o += R(xs + sw, y0, T, g.Hi, bc);
+    elems(s.fills[i], g.Hi).forEach(e => {
+      if (e.t === 'shelf') o += R(xs, y0 + e.y, sw, T, bc);
+      else if (e.t === 'rod') { const yy = s.H - (y0 + e.y); o += `<line x1="${xs + 20}" y1="${yy}" x2="${xs + sw - 20}" y2="${yy}" stroke="#555" stroke-width="18" stroke-linecap="round"/>`; }
+      else { o += R(xs + 8, y0 + e.y, sw - 16, e.h, shade(bc, 8)); const yy = s.H - (y0 + e.y + e.h / 2); o += `<line x1="${xs + sw / 2 - 70}" y1="${yy}" x2="${xs + sw / 2 + 70}" y2="${yy}" stroke="${ed}" stroke-width="14" stroke-linecap="round"/>`; }
+    });
+    o += `<text x="${xs + sw / 2}" y="${-f * 0.45}" font-family="Arial, sans-serif" font-size="${f * 0.8}" font-weight="700" fill="${c}" text-anchor="middle">${Math.round(sw)}</text>`;
+  }
+  const sw2 = f * 0.09, k = f * 0.35, yb = s.H + f, xr = s.W + f;
+  const tick = (x, y) => `<line x1="${x - k}" y1="${y + k}" x2="${x + k}" y2="${y - k}" stroke="${c}" stroke-width="${sw2 * 1.6}"/>`;
+  o += `<g stroke="${c}" stroke-width="${sw2}"><line x1="0" y1="${s.H + f * 0.3}" x2="0" y2="${yb + k}"/><line x1="${s.W}" y1="${s.H + f * 0.3}" x2="${s.W}" y2="${yb + k}"/><line x1="0" y1="${yb}" x2="${s.W}" y2="${yb}"/>`
+    + `<line x1="${s.W + f * 0.3}" y1="0" x2="${xr + k}" y2="0"/><line x1="${s.W + f * 0.3}" y1="${s.H}" x2="${xr + k}" y2="${s.H}"/><line x1="${xr}" y1="0" x2="${xr}" y2="${s.H}"/></g>`
+    + tick(0, yb) + tick(s.W, yb) + tick(xr, 0) + tick(xr, s.H)
+    + `<g font-family="Arial, sans-serif" font-size="${f}" font-weight="700" fill="${c}" text-anchor="middle"><text x="${s.W / 2}" y="${yb + f * 1.15}">${s.W}</text>`
+    + `<text transform="translate(${xr + f * 1.25} ${s.H / 2}) rotate(-90)">${s.H}</text></g>`;
+  return o + '</svg>';
+}
+async function contractPagesCanvas(o, r) {
+  const now = new Date(), ds = now.toLocaleDateString('ru-RU'), out = [], co = coInfo(), no = String(o.id).slice(-5);
+  const M = 46, R = PDF_W - 46, BOT = PDF_H - 70, INK = '#000', MUT = '#555', LINE = '#bbb', blank = '________________';
+  const total = Math.round(r.total), pct = Math.min(100, co.prepay || 50);
+  const prepay = o.prepay > 0 ? Math.min(total, o.prepay) : Math.round(total * pct / 100 / 100) * 100;
+  const inst = o.install ? new Date(o.install + 'T00:00').toLocaleDateString('ru-RU') : '';
+  const who = co.legal || co.name || blank;
+  let cv, c, y, page = 0;
+  const F = (sz, b = '') => (c.font = `${b} ${sz}px "Times New Roman", Times, serif`);
+  const txt = (t, x, yy, sz = 10.5, b = '', al = 'left', color = INK) => { F(sz, b); c.fillStyle = color; c.textAlign = al; c.fillText(String(t), x, yy); };
+  const lines = (t, w, sz = 10.5, b = '') => {
+    F(sz, b); const res = []; let ln = '';
+    for (const wd of String(t).split(' ')) { const tt = ln ? ln + ' ' + wd : wd; if (c.measureText(tt).width > w && ln) { res.push(ln); ln = wd; } else ln = tt; }
+    if (ln) res.push(ln); return res;
+  };
+  const flush = async () => {
+    c.fillStyle = LINE; c.fillRect(M, PDF_H - 52, R - M, 0.6);
+    txt('Исполнитель ____________', M, PDF_H - 36, 9, '', 'left', MUT);
+    txt(`Договор № ${no} · стр. ${page}`, PDF_W / 2, PDF_H - 36, 9, '', 'center', MUT);
+    txt('Заказчик ____________', R, PDF_H - 36, 9, '', 'right', MUT);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92));
+    out.push({ w: cv.width, h: cv.height, jpg: new Uint8Array(await blob.arrayBuffer()), links: [] });
+  };
+  const newPage = async () => {
+    if (cv) await flush();
+    cv = document.createElement('canvas'); cv.width = Math.round(PDF_W * PDF_K); cv.height = Math.round(PDF_H * PDF_K);
+    c = cv.getContext('2d'); c.scale(PDF_K, PDF_K); c.fillStyle = '#fff'; c.fillRect(0, 0, PDF_W, PDF_H);
+    page++; y = 56;
+  };
+  const need = async h => { if (y + h > BOT) await newPage(); };
+  const para = async (t, { sz = 10.5, b = '', ind = 0, gap = 3 } = {}) => {
+    for (const l of lines(t, R - M - ind, sz, b)) { await need(15); txt(l, M + ind, y, sz, b); y += 14.5; }
+    y += gap;
+  };
+  const head = async t => { await need(40); y += 6; txt(t, PDF_W / 2, y, 11, 'bold', 'center'); y += 18; };
+
+  // ---- договор ----
+  await newPage();
+  txt(`ДОГОВОР № ${no}`, PDF_W / 2, y + 8, 15, 'bold', 'center'); y += 26;
+  txt('на изготовление и установку мебели по индивидуальному заказу', PDF_W / 2, y, 11, '', 'center'); y += 26;
+  txt('г. ' + (co.city || '____________'), M, y, 10.5); txt(`«${String(now.getDate()).padStart(2, '0')}» ${now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).split(' ')[1]} ${now.getFullYear()} г.`, R, y, 10.5, '', 'right'); y += 24;
+  await para(`${who}, именуемый в дальнейшем «Исполнитель», с одной стороны, и ${o.client}, именуемый(-ая) в дальнейшем «Заказчик», с другой стороны, вместе — «Стороны», заключили настоящий договор о нижеследующем.`, { gap: 6 });
+
+  await head('1. ПРЕДМЕТ ДОГОВОРА');
+  await para('1.1. Исполнитель обязуется изготовить по индивидуальным размерам, доставить, собрать и установить мебель (далее — Изделия), а Заказчик обязуется принять и оплатить Изделия.');
+  await para('1.2. Количество, размеры, цвета, материалы, внутреннее наполнение и фурнитура Изделий указаны в Спецификации с эскизами (Приложение № 1), которая является неотъемлемой частью договора.');
+  await para(`1.3. Адрес доставки и установки: ${o.address || blank + '________________'}.`);
+
+  await head('2. СТОИМОСТЬ И ПОРЯДОК ОПЛАТЫ');
+  await para(`2.1. Стоимость Изделий по договору составляет ${money(total)} и включает материалы, фурнитуру, изготовление, доставку, подъём, сборку и установку.`);
+  await para(`2.2. Предоплата в размере ${money(prepay)} вносится Заказчиком при подписании договора.`);
+  await para(`2.3. Оставшаяся сумма ${money(total - prepay)} оплачивается в день установки после подписания акта приёмки.`);
+  await para('2.4. Стоимость является окончательной и не меняется, если Заказчик не изменяет размеры, материалы или наполнение Изделий, указанные в Спецификации.');
+
+  await head('3. СРОКИ');
+  await para(`3.1. Срок изготовления — ${co.days ? co.days + ' ' + plural(co.days, 'рабочий день', 'рабочих дня', 'рабочих дней') : '____ рабочих дней'} со дня внесения предоплаты.`);
+  await para('3.2. Дата установки: ' + (inst ? `${inst}.` : 'согласовывается Сторонами дополнительно, Исполнитель предупреждает Заказчика не позднее чем за 2 дня.'));
+  await para('3.3. Если Заказчик после подписания договора вносит изменения в заказ, срок изготовления и стоимость могут быть изменены по согласованию Сторон.');
+
+  await head('4. ПРИЁМКА ИЗДЕЛИЙ');
+  await para('4.1. При установке Заказчик проверяет Изделия по Спецификации: размеры, цвета, комплектность, работу дверей и ящиков. Результат оформляется актом приёмки.');
+  await para('4.2. Обнаруженные недостатки записываются в акт, Исполнитель устраняет их своими силами в течение 10 рабочих дней.');
+  await para('4.3. Цвета на эскизах и экране условные. Цвет материалов определяется названием декора, указанным в Спецификации.');
+
+  await head('5. ГАРАНТИЯ');
+  await para(`5.1. Гарантийный срок на Изделия — ${co.warranty ? co.warranty + ' мес.' : '____ мес.'} со дня подписания акта приёмки.`);
+  await para('5.2. Гарантия не распространяется на повреждения, возникшие из-за неправильной эксплуатации, воздействия влаги или высоких температур, механических повреждений, а также на Изделия, которые переделывались или переустанавливались не Исполнителем.');
+
+  await head('6. ОТВЕТСТВЕННОСТЬ СТОРОН');
+  await para('6.1. За нарушение срока изготовления по вине Исполнителя Заказчик вправе требовать неустойку в размере 0,1\u00a0% от стоимости договора за каждый день просрочки, но не более 10\u00a0% от стоимости договора.');
+  await para('6.2. При отказе Заказчика от договора после начала изготовления из предоплаты удерживаются фактически понесённые Исполнителем расходы (материалы, распил, фурнитура).');
+  await para('6.3. Споры решаются путём переговоров, а при недостижении согласия — в порядке, установленном действующим законодательством.');
+
+  await head('7. ПРОЧИЕ УСЛОВИЯ');
+  await para('7.1. Договор вступает в силу с момента подписания и действует до полного исполнения Сторонами своих обязательств.');
+  await para('7.2. Договор составлен в двух экземплярах, по одному для каждой Стороны. Подписанные копии, переданные через мессенджер или электронную почту, имеют силу до обмена оригиналами.');
+
+  // ---- реквизиты ----
+  await head('8. РЕКВИЗИТЫ И ПОДПИСИ СТОРОН');
+  const colW = (R - M - 24) / 2;
+  const party = (x, title, rows) => {
+    let yy = y; txt(title, x, yy, 11, 'bold'); yy += 17;
+    for (const [k, v] of rows) for (const l of lines(`${k}: ${v || blank}`, colW, 10)) { txt(l, x, yy, 10); yy += 14; }
+    yy += 22; txt('Подпись ____________ / ____________', x, yy, 10); return yy + 6;
+  };
+  const exRows = [['Наименование', who], ['ИНН', co.inn], ['Адрес', co.addr], ['Телефон', co.phone]];
+  const clRows = [['ФИО', o.client], ['Телефон', o.phone], ['Адрес', o.address], ['Паспорт', '']];
+  await need(Math.max(exRows.length, clRows.length) * 16 + 70);
+  y = Math.max(party(M, 'Исполнитель', exRows), party(M + colW + 24, 'Заказчик', clRows)) + 10;
+
+  // ---- Приложение № 1: спецификация ----
+  await newPage();
+  txt(`Приложение № 1 к договору № ${no} от ${ds}`, R, y, 9.5, '', 'right', MUT); y += 26;
+  txt('СПЕЦИФИКАЦИЯ', PDF_W / 2, y, 14, 'bold', 'center'); y += 16;
+  txt('размеры, цвета, наполнение и фурнитура Изделий', PDF_W / 2, y, 10.5, '', 'center', MUT); y += 22;
+  for (let i = 0; i < r.items.length; i++) {
+    const it = r.items[i], s = it.s, dp = doorPlan(s), g = geom(s), dd = secDoors(s);
+    const rows = [
+      ['Тип', s.type === 'coupe' ? 'шкаф-купе' : 'распашной шкаф'],
+      ['Габариты (Ш × В × Г)', `${s.W} × ${s.H} × ${s.D} мм`],
+      ['Корпус', col(s.body).n, col(s.body).c],
+      ['Фасады', col(s.facade).n + (s.type === 'coupe' && s.doorFill !== 'ldsp' ? ` (${doorFillTxt(s)})` : ''), col(s.facade).c],
+      ['Двери', `${dp.k} шт., ${dp.coupe ? 'раздвижные' : 'распашные'}, ширина двери ${Math.round(dp.dw)} мм`],
+      ['Фурнитура', [hingeTxt(s), s.type === 'swing' ? handleTxt(s) : '', s.fills.some(f => f === 'drawers') && slideTxt(s) ? 'направляющие ящиков ' + slideTxt(s) : ''].filter(Boolean).join(', ')],
+      ...s.fills.map((f, k) => [`Отделение ${k + 1}`, `${Math.round(g.secs[k].w)} мм — ${fillName(f).toLowerCase()}${!dp.coupe && dd[k] === 2 ? ', 2 двери' : ''}`]),
+    ];
+    const ar = (b => b.h / b.w)(miniBox(s, true)), ar2 = (b => (b.h + b.fs * 1.4) / b.w)(miniBox(s, true));
+    let iw = 200, ih = iw * ar2; if (ih > 210) { ih = 210; iw = ih / ar2; }
+    const fw = iw, fh = fw * ar;
+    const keyW = 140, valW = R - M - keyW - 8;
+    const rowH = rows.reduce((a, rw) => a + lines(rw[1], valW - (rw[2] ? 16 : 0), 10).length * 13.5 + 3, 0);
+    await need(24 + ih + 26 + rowH + 16);
+    txt(`${i + 1}. ${it.name}`, M, y, 12.5, 'bold'); y += 12;
+    const gx = (R - M - 2 * iw) / 3;
+    const [im1, im2] = await Promise.all([svgImage(miniSvg(s, true), Math.round(fw * PDF_K), Math.round(fh * PDF_K)), svgImage(insideSvg(s), Math.round(iw * PDF_K), Math.round(ih * PDF_K))]);
+    txt('Вид с дверями', M + gx + iw / 2, y + 10, 9, '', 'center', MUT); txt('Внутри (ширины отделений, мм)', M + 2 * gx + iw * 1.5, y + 10, 9, '', 'center', MUT);
+    y += 16;
+    c.drawImage(im1, M + gx, y + (ih - fh), fw, fh); c.drawImage(im2, M + 2 * gx + iw, y, iw, ih);
+    y += ih + 14;
+    for (const [k, v, sw] of rows) {
+      const ls = lines(v, valW - (sw ? 16 : 0), 10);
+      c.fillStyle = LINE; c.fillRect(M, y - 10.5, R - M, 0.5);
+      txt(k, M, y, 10, 'bold');
+      if (sw) { c.fillStyle = sw; c.beginPath(); c.arc(M + keyW + 13, y - 3.5, 5.5, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#0006'; c.lineWidth = 0.6; c.stroke(); }
+      ls.forEach((l, j) => txt(l, M + keyW + 8 + (sw ? 16 : 0), y + j * 13.5, 10));
+      y += ls.length * 13.5 + 3;
+    }
+    c.fillStyle = LINE; c.fillRect(M, y - 10.5, R - M, 0.5);
+    y += 16;
+  }
+  await need(130);
+  y += 4;
+  txt(`Количество изделий: ${r.items.length} шт.`, M, y, 10.5); y += 16;
+  txt(`Стоимость по договору: ${money(total)}`, M, y, 11.5, 'bold'); y += 16;
+  txt(`Предоплата: ${money(prepay)}, остаток при установке: ${money(total - prepay)}`, M, y, 10.5); y += 16;
+  txt(`Срок изготовления: ${co.days ? co.days + ' ' + plural(co.days, 'рабочий день', 'рабочих дня', 'рабочих дней') : '____ рабочих дней'} со дня предоплаты${inst ? `, установка ${inst}` : ''}`, M, y, 10.5); y += 16;
+  if (o.note) await para('Примечание: ' + o.note, { sz: 10 });
+  y += 10;
+  await para('Эскизы, размеры, цвета и наполнение проверены и согласованы Заказчиком.', { sz: 10.5, b: 'bold' });
+  y += 16;
+  txt('Исполнитель ____________ / ____________', M, y, 10.5); txt('Заказчик ____________ / ____________', R, y, 10.5, '', 'right');
+  await flush();
+  return out;
+}
+
 /* ---------- моя компания: для предложений клиенту ---------- */
-let CO = ld('mk.company', { name: '', phone: '', days: 14, warranty: 12, valid: 14 });
-const coInfo = () => ({ name: CO.name || (user?.role === 'master' ? user.name : ''), phone: CO.phone, days: +CO.days || 0, warranty: +CO.warranty || 0, valid: +CO.valid || 14 });
+let CO = { name: '', phone: '', days: 14, warranty: 12, valid: 14, prepay: 50, legal: '', inn: '', addr: '', city: '', ...ld('mk.company', {}) };
+const coInfo = () => ({ name: CO.name || (user?.role === 'master' ? user.name : ''), phone: CO.phone, days: +CO.days || 0, warranty: +CO.warranty || 0, valid: +CO.valid || 14,
+  prepay: +CO.prepay || 0, legal: CO.legal || '', inn: CO.inn || '', addr: CO.addr || '', city: CO.city || '' });
 function renderCompany() {
   const f = [['name', 'Название компании', 'text', 'Например: Панда Мебель'], ['phone', 'Телефон и WhatsApp для клиентов', 'tel', '+996 700 123 456'],
-    ['days', 'Срок изготовления, дней', 'number', ''], ['warranty', 'Гарантия, месяцев', 'number', ''], ['valid', 'Предложение действует, дней', 'number', '']];
-  $('#coBody').innerHTML = `<h3>Моя компания</h3><p class="note">Эти данные видит клиент в предложении: в PDF и на странице по ссылке.</p>
+    ['days', 'Срок изготовления, дней', 'number', ''], ['warranty', 'Гарантия, месяцев', 'number', ''], ['valid', 'Предложение действует, дней', 'number', ''],
+    ['prepay', 'Предоплата по договору, %', 'number', '50'], ['legal', 'Исполнитель в договоре', 'text', 'ИП Иванов Иван Иванович'], ['inn', 'ИНН', 'text', ''],
+    ['addr', 'Адрес компании', 'text', ''], ['city', 'Город (в шапке договора)', 'text', 'Бишкек']];
+  $('#coBody').innerHTML = `<h3>Моя компания</h3><p class="note">Эти данные видит клиент в предложении (в PDF и на странице по ссылке) и в договоре.</p>
     <div class="pgrid">${f.map(([k, l, t, ph]) => `<label>${l}<input type="${t}" ${t === 'number' ? 'inputmode="numeric" min="0"' : ''} data-co="${k}" value="${esc(CO[k] ?? '')}" placeholder="${ph}"></label>`).join('')}</div>`;
 }
 $('#coBody').addEventListener('input', e => { const k = e.target.dataset.co; if (!k) return; CO[k] = e.target.type === 'number' ? Math.max(0, +e.target.value || 0) : e.target.value.slice(0, 80); sv('mk.company', CO); });

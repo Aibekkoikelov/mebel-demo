@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CRM — макет</title>
+<style>
+  :root { --bg:#16120f; --card:#221c17; --card2:#2c241e; --line:#3a3029; --ink:#f3ece4; --mut:#b3a89c; --acc:#ff7a3d; --ok:#4fbf86; --warn:#f2b84b; --red:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .app { max-width: 1440px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 800; flex: 1 1 auto; }
+  .note { font-size: 13px; color: var(--mut); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .chip { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); font-size: 13px; }
+  .chip.on { background: var(--acc); border-color: var(--acc); color: #1a0f08; font-weight: 700; }
+  .btn { height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-weight: 600; }
+  .btn.pri { background: var(--acc); border-color: var(--acc); color: #1a0f08; font-weight: 700; }
+  .search { height: 40px; min-width: 0; flex: 0 1 240px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 0 12px; font: inherit; }
+  /* сводка */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .kpi { background: var(--card); border-radius: 14px; padding: 12px 14px; }
+  .kpi small { display: block; color: var(--mut); font-size: 12px; }
+  .kpi b { font-size: 22px; font-weight: 800; }
+  .kpi .w { color: var(--warn); }
+  @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* раскладка: воронка + сегодня */
+  .main { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .board { flex: 999 1 640px; min-width: 0; display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; }
+  .col { flex: 0 0 236px; background: #1c1713; border: 1px solid #2a221c; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; scroll-snap-align: start; min-height: 260px; }
+  .col.over { border-color: var(--acc); background: #241a13; }
+  .colh { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; padding: 2px 4px 4px; }
+  .colh i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .colh span { flex: 1; }
+  .colh small { color: var(--mut); font-weight: 600; }
+  .colsum { font-size: 12px; color: var(--mut); padding: 0 4px; margin-top: -6px; }
+  .deal { background: var(--card); border: 1px solid transparent; border-radius: 12px; padding: 10px 11px; display: flex; flex-direction: column; gap: 5px; text-align: left; width: 100%; }
+  .deal:hover, .deal.sel { border-color: #7a3d1f; }
+  .deal[draggable=true] { cursor: grab; }
+  .deal .r { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mut); }
+  .deal .r b { color: var(--ink); font-size: 14px; }
+  .deal .nm { font-weight: 700; font-size: 14px; }
+  .deal .what { font-size: 13px; color: #d9cfc4; }
+  .tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 8px; background: var(--card2); color: var(--mut); white-space: nowrap; }
+  .tag.late { background: #3a1a1a; color: #ffb3b3; }
+  .tag.today { background: #3a2a10; color: #ffd98a; }
+  .tag.paid { background: #17301f; color: #9fe0bb; }
+  .av { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; color: #1a0f08; flex: none; }
+  .side { flex: 1 1 360px; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 14px; }
+  .panel { background: var(--card); border-radius: 16px; padding: 14px; }
+  .ph { font-size: 12px; font-weight: 700; color: var(--mut); letter-spacing: .04em; margin-bottom: 10px; }
+  .task { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid #2f2721; }
+  .task:first-of-type { border-top: 0; padding-top: 0; }
+  .task input { width: 20px; height: 20px; accent-color: var(--acc); margin: 1px 0 0; flex: none; }
+  .task .tt { flex: 1; font-size: 13px; }
+  .task .tt small { display: block; color: var(--mut); font-size: 12px; }
+  .task.done .tt { text-decoration: line-through; color: var(--mut); }
+  /* карточка клиента */
+  .cl h2 { margin: 0; font-size: 19px; font-weight: 800; }
+  .cl .sub { color: var(--mut); font-size: 13px; }
+  .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+  .act { height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; text-decoration: none; color: var(--ink); }
+  .act.wa { background: #16301f; border-color: #2f4a37; color: #bff0d2; }
+  .stages { display: flex; gap: 3px; margin: 4px 0 12px; }
+  .stages i { flex: 1; height: 6px; border-radius: 3px; background: #3a3029; }
+  .stages i.on { background: var(--acc); }
+  .money { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .money div { background: var(--card2); border-radius: 10px; padding: 8px 10px; }
+  .money small { display: block; color: var(--mut); font-size: 11px; }
+  .money b { font-size: 15px; }
+  .hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .hist li { display: flex; gap: 10px; font-size: 13px; }
+  .hist li time { color: var(--mut); font-size: 12px; flex: 0 0 74px; }
+  .next { display: flex; gap: 8px; margin-top: 12px; }
+  .next .btn { flex: 1; }
+  .hint { font-size: 12px; color: var(--mut); margin-top: 8px; }
+  @media (max-width: 700px) { .app { padding: 12px; } .col { flex-basis: 82%; } .search { flex: 1 1 100%; order: 5; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <h1>Заказы</h1>
+    <input class="search" type="search" placeholder="Поиск: имя, телефон, адрес" aria-label="Поиск">
+    <div class="chips" id="who" role="group" aria-label="Чьи заказы"></div>
+    <button class="btn pri" type="button" id="addBtn">+ Заявка</button>
+  </div>
+  <div class="note">Макет CRM. Карточки можно перетаскивать между этапами (на телефоне — кнопка «Дальше» в карточке клиента). Нажмите на карточку — откроется клиент. Все имена и суммы — пример.</div>
+
+  <div class="kpis">
+    <div class="kpi"><small>В работе</small><b id="kWork">—</b></div>
+    <div class="kpi"><small>Сумма в работе, сом</small><b id="kSum">—</b></div>
+    <div class="kpi"><small>Ждём оплату, сом</small><b id="kDebt">—</b></div>
+    <div class="kpi"><small>Просрочено задач</small><b class="w" id="kLate">—</b></div>
+  </div>
+
+  <div class="main">
+    <div class="board" id="board" aria-label="Воронка заказов"></div>
+    <div class="side">
+      <section class="panel cl" id="client" aria-live="polite"></section>
+      <section class="panel">
+        <div class="ph">СЕГОДНЯ</div>
+        <div id="tasks"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const STAGES = [
+  { id: 'lead', t: 'Заявка', c: '#8a9bb0' },
+  { id: 'measure', t: 'Замер', c: '#6fa8ff' },
+  { id: 'calc', t: 'Расчёт / предложение', c: '#c69cff' },
+  { id: 'deal', t: 'Договор, предоплата', c: '#f2b84b' },
+  { id: 'prod', t: 'Производство', c: '#ff7a3d' },
+  { id: 'mount', t: 'Монтаж', c: '#ff9ad0' },
+  { id: 'done', t: 'Оплачено', c: '#4fbf86' },
+];
+const STAFF = { a: ['Менеджер', '#ffb38a'], z: ['Замерщик', '#8fc1ff'], s: ['Сборщик', '#9fe0bb'] };
+const D = [
+  { id: 1, n: 'Айгерим', ph: '+996 555 000 001', addr: 'мкр. Джал, 12', what: 'Шкаф-купе 2400×2400', sum: 68000, paid: 0, st: 'lead', who: 'a', due: 'today', next: 'Перезвонить, назначить замер' },
+  { id: 2, n: 'Бакыт', ph: '+996 555 000 002', addr: 'ул. Токтогула, 45', what: 'Прихожая', sum: 41000, paid: 0, st: 'lead', who: 'a', due: 'late', next: 'Не ответил, повторить звонок' },
+  { id: 3, n: 'Нурлан', ph: '+996 555 000 003', addr: 'Асанбай, 8', what: 'Шкаф в нишу', sum: 52000, paid: 0, st: 'measure', who: 'z', due: 'today', next: 'Замер сегодня в 15:00' },
+  { id: 4, n: 'Динара', ph: '+996 555 000 004', addr: 'ул. Ахунбаева, 12', what: 'Гардероб 1800×2400', sum: 74500, paid: 0, st: 'calc', who: 'a', due: 'late', next: 'Не открыла предложение 3 дня' },
+  { id: 5, n: 'Эркин', ph: '+996 555 000 005', addr: 'Восток-5, 31', what: '2 шкафа, детская', sum: 96000, paid: 0, st: 'calc', who: 'a', due: '', next: 'Ждём ответа по цвету' },
+  { id: 6, n: 'Жаныл', ph: '+996 555 000 006', addr: 'ул. Киевская, 77', what: 'Шкаф-купе с зеркалом', sum: 83000, paid: 40000, st: 'deal', who: 'a', due: '', next: 'Передать в цех' },
+  { id: 7, n: 'Тимур', ph: '+996 555 000 007', addr: 'Тунгуч, 19', what: 'Гардероб угловой', sum: 112000, paid: 55000, st: 'prod', who: 's', due: '', next: 'Распил готов, кромка' },
+  { id: 8, n: 'Асель', ph: '+996 555 000 008', addr: 'Магистраль, 3', what: 'Шкаф в прихожую', sum: 47000, paid: 25000, st: 'mount', who: 's', due: 'today', next: 'Сборка сегодня в 10:00' },
+  { id: 9, n: 'Мирлан', ph: '+996 555 000 009', addr: 'Кок-Жар, 50', what: 'Шкаф-купе', sum: 63000, paid: 63000, st: 'done', who: 's', due: '', next: 'Попросить отзыв' },
+];
+const HIST = {
+  lead: ['Заявка с сайта'],
+  measure: ['Заявка по телефону', 'Назначен замер'],
+  calc: ['Заявка', 'Замер: 1 796 × 2 396 × 612', 'Отправлено предложение в WhatsApp'],
+  deal: ['Замер', 'Предложение открыто клиентом', 'Договор, предоплата'],
+  prod: ['Договор, предоплата', 'Передано в цех', 'Распил готов'],
+  mount: ['Изготовлено', 'Назначена сборка'],
+  done: ['Собрано', 'Оплачено полностью'],
+};
+let sel = 4, who = 'all';
+const $ = id => document.getElementById(id), fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const dueTag = d => d.st === 'done' ? '<span class="tag paid">оплачено</span>' : d.due === 'late' ? '<span class="tag late">просрочено</span>' : d.due === 'today' ? '<span class="tag today">сегодня</span>' : '';
+const av = k => `<span class="av" style="background:${STAFF[k][1]}" title="${STAFF[k][0]}">${STAFF[k][0][0]}</span>`;
+
+function draw() {
+  const list = D.filter(d => who === 'all' || d.who === who);
+  $('who').innerHTML = [['all', 'Все'], ...Object.entries(STAFF).map(([k, v]) => [k, v[0]])].map(([k, t]) => `<button type="button" class="chip${who === k ? ' on' : ''}" data-who="${k}">${t}</button>`).join('');
+  $('board').innerHTML = STAGES.map(s => {
+    const ds = list.filter(d => d.st === s.id);
+    return `<div class="col" data-st="${s.id}"><div class="colh"><i style="background:${s.c}"></i><span>${s.t}</span><small>${ds.length}</small></div>
+      <div class="colsum">${ds.length ? fmt(ds.reduce((a, d) => a + d.sum, 0)) + ' сом' : '&nbsp;'}</div>
+      ${ds.map(d => `<button type="button" class="deal${d.id === sel ? ' sel' : ''}" draggable="true" data-id="${d.id}">
+        <div class="r"><span class="nm" style="color:var(--ink)">${esc(d.n)}</span><span style="flex:1"></span>${dueTag(d)}</div>
+        <div class="what">${esc(d.what)}</div>
+        <div class="r">${av(d.who)}<span style="flex:1">${esc(d.next)}</span></div>
+        <div class="r"><b>${fmt(d.sum)}</b> сом${d.paid && d.paid < d.sum ? ` · внесено ${fmt(d.paid)}` : ''}</div>
+      </button>`).join('')}</div>`;
+  }).join('');
+  const work = D.filter(d => d.st !== 'done');
+  $('kWork').textContent = work.length;
+  $('kSum').textContent = fmt(work.reduce((a, d) => a + d.sum, 0));
+  $('kDebt').textContent = fmt(D.filter(d => ['deal', 'prod', 'mount'].includes(d.st)).reduce((a, d) => a + d.sum - d.paid, 0));
+  $('kLate').textContent = D.filter(d => d.due === 'late').length;
+  $('tasks').innerHTML = D.filter(d => d.due && d.st !== 'done' && (who === 'all' || d.who === who)).sort((a, b) => (a.due === 'late' ? -1 : 1) - (b.due === 'late' ? -1 : 1)).map(d =>
+    `<label class="task"><input type="checkbox" data-task="${d.id}"><span class="tt">${esc(d.next)}<small>${esc(d.n)} · ${STAGES.find(s => s.id === d.st).t}${d.due === 'late' ? ' · <span style="color:#ffb3b3">просрочено</span>' : ''}</small></span>${av(d.who)}</label>`).join('') || '<div class="note">Задач нет</div>';
+  client();
+}
+function client() {
+  const d = D.find(x => x.id === sel); if (!d) { $('client').innerHTML = '<div class="note">Выберите заказ</div>'; return; }
+  const si = STAGES.findIndex(s => s.id === d.st), last = si === STAGES.length - 1;
+  const msg = encodeURIComponent(`Здравствуйте, ${d.n}! Ваш расчёт: ${d.what}, ${fmt(d.sum)} сом.`);
+  $('client').innerHTML = `<div class="ph">КЛИЕНТ</div>
+    <h2>${esc(d.n)}</h2><div class="sub">${esc(d.ph)} · ${esc(d.addr)}</div>
+    <div class="acts">
+      <a class="act" href="tel:${d.ph.replace(/\s/g, '')}">Позвонить</a>
+      <a class="act wa" href="https://wa.me/?text=${msg}" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="act" href="#" onclick="return false">Эскиз</a>
+    </div>
+    <div class="sub" style="margin-bottom:4px">Этап: <b style="color:var(--ink)">${STAGES[si].t}</b>${last ? "" : " → " + STAGES[si + 1].t} · ${STAFF[d.who][0]}</div>
+    <div class="stages">${STAGES.map((s, i) => `<i class="${i <= si ? 'on' : ''}" title="${s.t}"></i>`).join('')}</div>
+    <div class="money"><div><small>Сумма</small><b>${fmt(d.sum)}</b></div><div><small>Внесено</small><b>${fmt(d.paid)}</b></div><div><small>Остаток</small><b style="color:${d.sum - d.paid ? 'var(--warn)' : 'var(--ok)'}">${fmt(d.sum - d.paid)}</b></div></div>
+    <div class="ph">ЗАКАЗ</div>
+    <div style="font-size:14px;margin-bottom:12px">${esc(d.what)}</div>
+    <div class="ph">ИСТОРИЯ</div>
+    <ul class="hist">${(HIST[d.st] || []).map((h, i, a) => `<li><time>${a.length - i} дн. назад</time><span>${esc(h)}</span></li>`).join('')}</ul>
+    <div class="next">${si > 0 ? '<button class="btn" type="button" id="prev">Назад</button>' : ''}${last ? '' : `<button class="btn pri" type="button" id="fwd" title="${STAGES[si + 1]?.t}">Дальше →</button>`}</div>
+    <div class="hint">Деньги, замер и расчёт подтянутся из заказа автоматически.</div>`;
+  $('fwd') && ($('fwd').onclick = () => move(d, si + 1));
+  $('prev') && ($('prev').onclick = () => move(d, si - 1));
+}
+function move(d, i) { d.st = STAGES[i].id; if (d.st === 'done') d.paid = d.sum; d.due = ''; d.next = 'Перенесено: ' + STAGES[i].t; draw(); }
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('.deal'); if (c) { sel = +c.dataset.id; draw(); if (innerWidth < 1000) $('client').scrollIntoView({ behavior: 'smooth' }); return; }
+  const w = e.target.closest('[data-who]'); if (w) { who = w.dataset.who; draw(); }
+});
+document.addEventListener('change', e => { const t = e.target.closest('[data-task]'); if (t) t.closest('.task').classList.toggle('done', t.checked); });
+$('board').addEventListener('dragstart', e => { const c = e.target.closest('.deal'); if (c) e.dataTransfer.setData('text/plain', c.dataset.id); });
+$('board').addEventListener('dragover', e => { const col = e.target.closest('.col'); if (col) { e.preventDefault(); document.querySelectorAll('.col.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over'); } });
+$('board').addEventListener('dragleave', e => { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget)) document.querySelectorAll('.col.over').forEach(x => x.classList.remove('over')); });
+$('board').addEventListener('drop', e => { const col = e.target.closest('.col'); if (!col) return; e.preventDefault(); const d = D.find(x => x.id === +e.dataTransfer.getData('text/plain')); if (d) { sel = d.id; move(d, STAGES.findIndex(s => s.id === col.dataset.st)); } });
+$('addBtn').onclick = () => { const id = Math.max(...D.map(d => d.id)) + 1; D.push({ id, n: 'Новый клиент', ph: '+996 ...', addr: 'адрес', what: 'Что хочет', sum: 0, paid: 0, st: 'lead', who: 'a', due: 'today', next: 'Позвонить' }); sel = id; draw(); };
+draw();
+</script>
+</body>
+</html>

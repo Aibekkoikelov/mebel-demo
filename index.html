@@ -658,9 +658,12 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
 .tdots{display:flex;gap:4px;margin:0 0 10px}.tdots i{height:4px;flex:1;border-radius:2px;background:var(--line)}.tdots i.on{background:var(--acc)}.tdots i.cur{background:var(--acc);opacity:.55}
 
 /* плавная смена разделов */
-@keyframes vfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.view.on{animation:vfade .28s ease both}
-@media (prefers-reduced-motion:reduce){.view.on{animation:none}.tspot,.tcard{transition:none}}
+@keyframes vfade{from{opacity:0}to{opacity:1}}
+.view.on{animation:vfade .2s ease backwards}
+.swap{animation:vfade .18s ease backwards}
+/* полоса прокрутки всегда занимает место — страница не сдвигается вбок, когда меняется её высота */
+html{scrollbar-gutter:stable}
+@media (prefers-reduced-motion:reduce){.view.on,.swap{animation:none}.tspot,.tcard{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -4149,12 +4152,15 @@ function renderAdv() {
 function onStep() {
   if (adv) { if (step === 3) showDoors = true; if (step === 2) showDoors = false; }
   else showDoors = sstep >= 2;
-  renderStep(); update(); toSteps(); }
+  renderStep(); update(); swapIn($('#stepBody')); toSteps(); }
+// новое содержимое шага или вкладки появляется мягко, а не меняется рывком
+function swapIn(el) { if (!el) return; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
 // После смены шага: на компьютере эскиз и шаги рядом — просто наверх.
 // На телефоне эскиз сверху, поэтому встаём на полоску шагов, а не уезжаем к эскизу.
 function toSteps() {
   if (!matchMedia('(max-width: 900px)').matches) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  $('#steps').scrollIntoView({ block: 'start' });
+  const y = $('#steps').getBoundingClientRect().top + scrollY - 8;
+  if (Math.abs(y - scrollY) > 4) window.scrollTo({ top: y, behavior: 'smooth' });
 }
 $('#steps').addEventListener('click', e => {
   if (e.target.closest('#goSimple')) { adv = false; sstep = 3; onStep(); return; }
@@ -4308,7 +4314,7 @@ function renderReports(r = repData()) {
   $('#tParts').innerHTML = partsTable(r);
   if (repSel === 'cut') renderCut(r);
 }
-$('#repTabs').addEventListener('click', e => { const b = e.target.closest('[data-rep]'); if (!b) return; repSel = b.dataset.rep; renderReports(); });
+$('#repTabs').addEventListener('click', e => { const b = e.target.closest('[data-rep]'); if (!b) return; repSel = b.dataset.rep; renderReports(); swapIn($('#rep-' + repSel)); });
 
 /* ---------- задание на производство (вкладка «На производство» в отчётах) ---------- */
 // разделы «На производство» сворачиваются; что открыто — запоминаем (печать и PDF — всегда целиком)
@@ -5326,7 +5332,8 @@ function route() {
 window.addEventListener('hashchange', () => {
   if (location.hash.startsWith('#offer=')) { showOffer(location.hash.slice(7)); window.scrollTo(0, 0); return; }
   if (document.body.classList.contains('offer-mode')) { document.body.classList.remove('offer-mode'); $('#offerPage').hidden = true; renderStep(); }
-  route(); window.scrollTo(0, 0);
+  // сначала наверх, потом новый раздел — без прыжка уже нарисованной страницы
+  window.scrollTo({ top: 0, behavior: 'instant' }); route();
 });
 $('#modeChip').onclick = () => showWelcome();
 

@@ -1127,6 +1127,84 @@ function pullForward(res, items, o, repack) {
   return { ...res, sheets: out };
 }
 
+/* ---------- полосы «по общему размеру» (как раскладывает BestCut) ----------
+   Ширина полосы — размер, общий у нескольких крупных деталей (650, 373, 1478…).
+   Детали поворачиваются так, чтобы этот размер лёг поперёк полосы: полоса заполняется ровно,
+   без подрезок. Сначала крупные детали, длинные — первыми; полоса набирается до края листа,
+   поэтому отход остаётся у края. Мелочь в полосы не идёт — ею потом закрываются щели (fillFree). */
+function famBuild(items, sheet, o, dir, wMode, smallLim) {
+  const k = o.kerf, UL = sheet.L - 2 * o.trim, UW = sheet.W - 2 * o.trim;
+  const SL = dir === 'long' ? UL : UW, SS = dir === 'long' ? UW : UL;
+  // a — вдоль полосы, b — поперёк; варианты с учётом текстуры
+  const vars = it => { const base = dir === 'long' ? [it.w, it.h, false] : [it.h, it.w, false]; const v = [base]; if (it.rot && it.w !== it.h) v.push([base[1], base[0], true]); return v.filter(([a, b]) => a <= SL && b <= SS); };
+  const big = items.filter(it => Math.min(it.w, it.h) >= smallLim || Math.max(it.w, it.h) >= 3 * smallLim);
+  const list = big.slice().sort((p, q) => q.w * q.h - p.w * p.h || Math.max(q.w, q.h) - Math.max(p.w, p.h));
+  const free = new Set(list.map(it => it.uid)), strips = [];
+  for (const lead of list) {
+    if (!free.has(lead.uid)) continue;
+    const lv = vars(lead); if (!lv.length) { free.delete(lead.uid); continue; }
+    // ширина полосы: размер ведущей детали поперёк; какой — выбираем по тому, у скольких деталей он тоже есть
+    const cands = [...new Set(lv.map(v => v[1]))];
+    const common = w => list.filter(it => free.has(it.uid) && vars(it).some(([, b]) => b === w)).reduce((s, it) => s + it.w * it.h, 0);
+    cands.sort((x, y) => wMode === 'narrow' ? x - y : wMode === 'wide' ? y - x : common(y) - common(x) || x - y);
+    const w = cands[0];
+    // участники: точная ширина, затем почти точная (≥ 85%); длинные — первыми
+    const mem = [];
+    for (const it of list) {
+      if (!free.has(it.uid)) continue;
+      const v = vars(it).filter(([, b]) => b <= w).sort((p, q) => q[1] - p[1])[0];
+      if (v && v[1] >= 0.85 * w) mem.push({ it, a: v[0], b: v[1], rot: v[2], ex: v[1] === w });
+    }
+    mem.sort((p, q) => q.ex - p.ex || q.a - p.a);
+    // ведущую — первой
+    const li = mem.findIndex(m => m.it === lead); if (li > 0) mem.unshift(mem.splice(li, 1)[0]);
+    const secs = []; let used = -k;
+    for (const m of mem) {
+      if (used + k + m.a > SL) continue;
+      secs.push({ len: m.a, usedB: m.b, parts: [{ it: m.it, a: m.a, b: m.b, rot: m.rot }] });
+      used += k + m.a; free.delete(m.it.uid);
+    }
+    if (!secs.length) { free.delete(lead.uid); continue; }
+    // одинаковые секции рядом — упор не перестраивать
+    secs.sort((p, q) => q.len - p.len);
+    strips.push({ width: w, used, secs });
+  }
+  return { strips, unplaced: [], SL, SS };
+}
+
+// Лист за листом полосами «по общему размеру»: рюкзаком набираем полосы на лист, щели — мелочью.
+function famSeq(items, sheet, o, dirs) {
+  let rest = items.slice(); const sheets = [];
+  while (rest.length) {
+    const cand = [];
+    const wms = rest.some(it => it.rot) ? ['common', 'narrow', 'wide'] : ['common'];
+    for (const d of dirs) for (const wm of wms) for (const lim of [120, 200, 300, 400]) {
+      const b = famBuild(rest, sheet, o, d, wm, lim);
+      if (!b.strips.length) continue;
+      const { sel, val } = knapStrips(b.strips, b.SS, o.kerf);
+      if (val > 0) cand.push({ sel, val, d, SL: b.SL, SS: b.SS });
+    }
+    if (!cand.length) break;
+    cand.sort((x, y) => y.val - x.val);
+    let g = null, gA = -1, gF = -1;
+    const restA = areaOf(rest.map(it => ({ w: it.w, h: it.h })));
+    for (const c of cand.slice(0, 24)) {
+      c.sel.sort((x, y) => y.width - x.width || y.used - x.used);
+      const t = stripGeom({ strips: c.sel }, sheet, o, c.d, c.SL, c.SS);
+      const inSheet = new Set(t.placed.map(p => p.uid));
+      fillFree(t, rest.filter(it => !inSheet.has(it.uid)), o);
+      const a = areaOf(t.placed), f = bigFree(t.free);
+      // последний лист (всё влезло): берём укладку с самым большим цельным остатком
+      if (a > gA || (a === gA && a === restA && f > gF)) { g = t; gA = a; gF = f; }
+    }
+    if (!g.placed.length) break;
+    sheets.push(g);
+    const ids = new Set(g.placed.map(p => p.uid));
+    rest = rest.filter(it => !ids.has(it.uid));
+  }
+  return { sheets, unplaced: rest, dir: sheets[0]?.dir };
+}
+
 function stripSeq(items, sheet, o, dirs, seed = 0, nRand = 16) {
   let rest = items.slice(); const sheets = [];
   const rand = rng(items.length * 31 + sheet.L + seed * 7777);
@@ -1223,7 +1301,11 @@ function bestStrips(items, sheet, o) {
   // несколько полных прогонов с разными случайными вариантами — качество важнее скорости
   for (let seed = 0; seed < (o.effort ?? 4); seed++) consider(stripSeq(items, sheet, o, dirs, seed, seed ? 40 : 16));
   const rp = left => stripSeq(left, sheet, o, dirs, 0, 16);
-  return pullForward(consolidate(best, items, o, rp), items, o, rp);
+  const res = pullForward(consolidate(best, items, o, rp), items, o, rp);
+  // раскладка «по общему размеру» (как BestCut): берём её, если листов не больше
+  const fam = famSeq(items, sheet, o, dirs);
+  if (fam.unplaced.length <= res.unplaced.length && fam.sheets.length <= res.sheets.length) return fam;
+  return res;
 }
 
 /**

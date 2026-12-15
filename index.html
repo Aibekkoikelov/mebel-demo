@@ -644,16 +644,23 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
 /* обучение: затемнение, подсветка нужного места и подсказка рядом */
 .tourbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--pan);color:var(--acc);font-weight:800;font-size:17px;flex:none;margin-left:auto}
 @media(min-width:701px){.tourbtn{margin-left:0}}
-.tour{position:fixed;inset:0;z-index:100}
-.tspot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,6,4,.72);outline:3px solid var(--acc);outline-offset:3px;transition:all .25s ease;pointer-events:none}
-.tcard{position:fixed;width:min(360px,calc(100vw - 24px));background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.5);transition:top .25s ease,left .25s ease}
+.tour{position:fixed;inset:0;z-index:100;opacity:0;transition:opacity .25s ease}
+.tour.on{opacity:1}
+.tspot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,6,4,.72);outline:3px solid var(--acc);outline-offset:3px;transition:top .45s cubic-bezier(.4,0,.2,1),left .45s cubic-bezier(.4,0,.2,1),width .45s cubic-bezier(.4,0,.2,1),height .45s cubic-bezier(.4,0,.2,1);pointer-events:none}
+.tcard{position:fixed;width:min(360px,calc(100vw - 24px));background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.5);transition:top .45s cubic-bezier(.4,0,.2,1),left .45s cubic-bezier(.4,0,.2,1),opacity .2s ease,transform .2s ease}
+.tcard.fade{opacity:0;transform:translateY(6px)}
 .tcard small{color:var(--acc);font-weight:700;font-size:12px;letter-spacing:.04em}
 .tcard b{display:block;font-size:18px;margin:4px 0 6px}
 .tcard p{color:var(--mut);font-size:15px;line-height:1.45;margin:0 0 14px}
 .tcard .trow{display:flex;align-items:center;gap:8px}
 .tcard .trow span{flex:1}
 .tcard .btn{padding:9px 14px;min-height:0}
-.tdots{display:flex;gap:4px;margin:0 0 10px}.tdots i{height:4px;flex:1;border-radius:2px;background:var(--line)}.tdots i.on{background:var(--acc)}
+.tdots{display:flex;gap:4px;margin:0 0 10px}.tdots i{height:4px;flex:1;border-radius:2px;background:var(--line)}.tdots i.on{background:var(--acc)}.tdots i.cur{background:var(--acc);opacity:.55}
+
+/* плавная смена разделов */
+@keyframes vfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.view.on{animation:vfade .28s ease both}
+@media (prefers-reduced-motion:reduce){.view.on{animation:none}.tspot,.tcard{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -6500,72 +6507,124 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 /* ---------- обучение: пошаговые подсказки по программе ----------
-   Шаг: куда перейти (go), что сделать перед показом (pre), что подсветить (el), заголовок и текст. */
+   Шаг: раздел (c), куда перейти (go), что сделать перед показом (pre), что подсветить (el), заголовок (t) и текст (x).
+   opt — шаг пропускается, если подсвечивать нечего (например, заказов ещё нет). */
+const click = sel => () => document.querySelector(sel)?.click();
 const TOUR = {
   company: [
-    { el: '#tabs', go: 'clients', t: 'Разделы программы', x: 'Заказы клиентов, конструктор, отчёты для цеха и «Ещё» — прайс, проекты, заявки с сайта.' },
-    { el: '#newOrdBtn', go: 'clients', t: 'Новый заказ', x: 'Начните с заказа: имя и телефон клиента. В заказе может быть несколько изделий — их детали раскраиваются вместе.' },
-    { el: '#steps', go: 'project', pre: () => document.querySelector('[data-st="0"]')?.click(), t: 'Шаги конструктора', x: 'Тип, размер, наполнение, цвет, петли и итог. Можно идти по порядку или нажать на любой шаг.' },
-    { el: '#stepBody', go: 'project', pre: () => document.querySelector('[data-st="1"]')?.click(), t: 'Размеры', x: 'Ширина, высота и глубина шкафа. Цифры можно вводить или крутить кнопками ±.' },
-    { el: '#fig', go: 'project', pre: () => document.querySelector('[data-st="2"]')?.click(), t: 'Эскиз шкафа', x: 'Нажмите на отделение на рисунке — выберите полки, штангу или ящики. Размеры на эскизе обновляются сразу.' },
-    { el: '#vseg', go: 'project', t: '3D, фото и чертёж', x: 'Покажите клиенту шкаф в 3D или прямо на фото его стены. Чертёж — с размерами для цеха.' },
-    { el: '#nextBtn', go: 'project', t: 'Дальше по шагам', x: 'Кнопка «Далее» ведёт к следующему шагу. На последнем — итог проекта.' },
-    { el: '#repTabs', go: 'reports', pre: () => document.querySelector('[data-rep="sum"]')?.click(), t: 'Отчёты', x: 'Смета, материалы, фурнитура, деталировка, карты кроя и задание на производство — для заказа целиком или для одного изделия.' },
-    { el: '.cutsheet, .cutwait', go: 'reports', pre: () => document.querySelector('[data-rep="cut"]')?.click(), t: 'Карты кроя', x: 'Программа перебирает раскладки: меньше листов, цельные остатки. Считает в фоне несколько секунд. Плашка «2 листа по этой карте» — сколько листов резать по одной карте.' },
-    { el: '#cutPdf', go: 'reports', t: 'PDF для пильщика', x: 'Отправьте карты в WhatsApp или распечатайте: каждая карта на своём листе А4.' },
-    { el: '.mlist a[href="#prices"]', go: 'more', t: 'Ваш прайс', x: 'Цены на ЛДСП, кромку, фурнитуру, наценку и настройки раскроя. Всё считается по вашим ценам.' },
-    { el: '#tourBtn', t: 'Готово!', x: 'Обучение всегда можно открыть снова — кнопка «?» вверху или «Ещё → Обучение».' },
+    // обзор: какие кнопки есть
+    { c: 'Обзор', el: '#tabs', go: 'clients', t: 'Четыре раздела', x: 'Вся работа — в этих кнопках. Пройдёмся по каждой, а потом заглянем внутрь.' },
+    { c: 'Обзор', el: '#tabs a[href="#clients"]', t: 'Заказы', x: 'Клиенты и их заказы: этапы, задачи, договор, предложение, всё по каждому клиенту.' },
+    { c: 'Обзор', el: '#tabs a[href="#project"]', t: 'Конструктор', x: 'Проектируете шкаф: размеры, наполнение, двери, цвет. Цена и детали считаются сами.' },
+    { c: 'Обзор', el: '#tabs a[href="#reports"]', t: 'Отчёты', x: 'Всё для цеха: смета, материалы, фурнитура, деталировка, карты кроя, задание на производство.' },
+    { c: 'Обзор', el: '#tabs a[href="#more"]', t: 'Ещё', x: 'Проекты и библиотека, заявки с сайта, ваш прайс и настройки.' },
+    { c: 'Обзор', el: '#tourBtn', t: 'Подсказки', x: 'Эта кнопка снова запускает обучение. Теперь — внутрь разделов.' },
+    // заказы
+    { c: 'Заказы', el: '#newOrdBtn', go: 'clients', t: 'Новый заказ', x: 'Клиент позвонил — нажмите и впишите имя и телефон. В заказе может быть несколько изделий.' },
+    { c: 'Заказы', el: '#cliQ', go: 'clients', t: 'Поиск', x: 'Находите заказ по имени или телефону.' },
+    { c: 'Заказы', el: '#cliList', go: 'clients', t: 'Список заказов', x: 'Карточка заказа: клиент, этап, сумма и что нужно сделать сейчас. Нажмите на карточку — откроется заказ.' },
+    { c: 'Внутри заказа', opt: true, el: '.ohead', pre: () => { if (view !== 'order') document.querySelector('[data-oopen]')?.click(); }, t: 'Клиент', x: 'Имя, телефон, адрес и заметки. Здесь же — изменить данные клиента.' },
+    { c: 'Внутри заказа', opt: true, el: '.chips.stages', t: 'Этапы', x: 'Замер → расчёт → согласован → оплачен → в цеху → установлен. Этап двигаете одним нажатием.' },
+    { c: 'Внутри заказа', opt: true, el: '.tasks', t: 'Что сделано', x: 'Чек-лист по заказу: замер, предоплата, материалы, распил. Программа подсказывает следующий шаг.' },
+    { c: 'Внутри заказа', opt: true, el: '.icards', t: 'Мебель в заказе', x: 'Изделия клиента. Откройте любое в конструкторе или добавьте ещё одно — раскрой будет общим.' },
+    { c: 'Внутри заказа', opt: true, el: '.dgroup', t: 'Документы', x: 'Предложение в PDF, договор со спецификацией и задание в цех — собираются из заказа сами.' },
+    // конструктор
+    { c: 'Конструктор', el: '#steps', go: 'project', pre: click('[data-st="0"]'), t: 'Шаги', x: 'Тип, размер, наполнение, цвет, петли, итог. Можно по порядку, можно сразу на нужный шаг.' },
+    { c: 'Конструктор', el: '#stepBody', go: 'project', pre: click('[data-st="1"]'), t: 'Размеры', x: 'Ширина, высота, глубина. Вводите цифры или нажимайте ±.' },
+    { c: 'Конструктор', el: '#fig', go: 'project', pre: click('[data-st="2"]'), t: 'Эскиз', x: 'Нажмите на отделение на рисунке и выберите, что внутри: полки, штанга, ящики.' },
+    { c: 'Конструктор', el: '#stepBody', go: 'project', pre: click('[data-st="2"]'), t: 'Наполнение', x: 'Для выбранного отделения — готовые варианты. Размеры полок и ящиков программа посчитает сама.' },
+    { c: 'Конструктор', el: '#vseg', go: 'project', t: '3D, фото и чертёж', x: 'Покажите клиенту шкаф в 3D или на фото его стены. Чертёж — с размерами для цеха.' },
+    { c: 'Конструктор', el: '#doorsBtn', go: 'project', t: 'Двери', x: 'Показать или убрать двери, чтобы увидеть, что внутри.' },
+    { c: 'Конструктор', el: '#stepBody', go: 'project', pre: click('[data-st="5"]'), t: 'Итог', x: 'Проверка проекта перед отчётами: размеры, наполнение, цвета, фурнитура.' },
+    // отчёты
+    { c: 'Отчёты', el: '#repTabs', go: 'reports', pre: click('[data-rep="sum"]'), t: 'Вкладки отчётов', x: 'Для всего заказа или одного изделия — переключатель над вкладками.' },
+    { c: 'Отчёты', el: '#cKpis', go: 'reports', pre: click('[data-rep="sum"]'), t: 'Смета', x: 'Итоговая цена и из чего она складывается: материалы, фурнитура, работа, наценка.' },
+    { c: 'Отчёты', el: '#tMat', go: 'reports', pre: click('[data-rep="mat"]'), t: 'Материалы', x: 'Сколько листов ЛДСП, ХДФ, метров кромки — с ценами. Можно сразу заказывать.' },
+    { c: 'Отчёты', el: '#tHw', go: 'reports', pre: click('[data-rep="hw"]'), t: 'Фурнитура', x: 'Петли, направляющие, ручки, конфирматы — количество и сумма.' },
+    { c: 'Отчёты', el: '#tParts', go: 'reports', pre: click('[data-rep="parts"]'), t: 'Деталировка', x: 'Все детали с размерами и кромкой — для распила на стороне.' },
+    { c: 'Отчёты', el: '.cutsheet, .cutwait', go: 'reports', pre: click('[data-rep="cut"]'), t: 'Карты кроя', x: 'Программа перебирает раскладки: меньше листов, цельные остатки. Плашка «2 листа по этой карте» — сколько листов резать по ней.' },
+    { c: 'Отчёты', el: '#cutPdf', go: 'reports', t: 'Пильщику', x: 'Отправьте карты в WhatsApp или распечатайте — каждая карта на своём листе А4.' },
+    { c: 'Отчёты', el: '#prodSend', go: 'reports', pre: click('[data-rep="prod"]'), t: 'На производство', x: 'Задание в цех: присадка, схемы сборки по шагам. Отправляется одним файлом.' },
+    // ещё
+    { c: 'Ещё', el: '.mlist a[href="#gallery"]', go: 'more', t: 'Проекты и библиотека', x: 'Готовые решения и ваши сохранённые проекты — начать с готового быстрее.' },
+    { c: 'Ещё', el: '.mlist a[href="#orders"]', go: 'more', t: 'Заявки с сайта', x: 'Заказчики размещают шкафы — вы предлагаете свою цену.' },
+    { c: 'Ещё', el: '.mlist a[href="#prices"]', go: 'more', t: 'Прайс и настройки', x: 'Цены на материалы и фурнитуру, наценка, конструктив, раскрой. Всё считается по вашим ценам.' },
+    { c: 'Готово', el: '#tourBtn', t: 'Вы знаете программу', x: 'Обучение всегда можно открыть снова — кнопка «?» вверху или «Ещё → Обучение».' },
   ],
   client: [
-    { el: '#stepBody', go: 'project', t: 'Соберите шкаф', x: 'Отвечайте на простые вопросы: где будет стоять, какого размера, что внутри. Можно менять в любой момент.' },
-    { el: '#fig', go: 'project', t: 'Ваш шкаф', x: 'Рисунок меняется сразу. Можно посмотреть в 3D или на фото своей стены.' },
-    { el: '#nextBtn', go: 'project', t: 'Дальше', x: 'Кнопка «Далее» — к следующему вопросу. В конце увидите примерную цену.' },
-    { el: '#tabs', t: 'Цена и мастера', x: 'В «Цене» — из чего она складывается. В «Мастерах» — отправьте шкаф компаниям, и они предложат свою цену.' },
-    { el: '#tourBtn', t: 'Готово!', x: 'Подсказки можно открыть снова кнопкой «?» вверху.' },
+    { c: 'Шкаф', el: '#stepBody', go: 'project', t: 'Соберите шкаф', x: 'Отвечайте на простые вопросы: где будет стоять, какого размера, что внутри. Можно менять в любой момент.' },
+    { c: 'Шкаф', el: '#fig', go: 'project', t: 'Ваш шкаф', x: 'Рисунок меняется сразу. Можно посмотреть в 3D или на фото своей стены.' },
+    { c: 'Шкаф', el: '#nextBtn', go: 'project', t: 'Дальше', x: 'Кнопка «Далее» — к следующему вопросу. В конце увидите примерную цену.' },
+    { c: 'Разделы', el: '#tabs', t: 'Цена и мастера', x: 'В «Цене» — из чего она складывается. В «Мастерах» — отправьте шкаф компаниям, и они предложат свою цену.' },
+    { c: 'Готово', el: '#tourBtn', t: 'Готово!', x: 'Подсказки можно открыть снова кнопкой «?» вверху.' },
   ],
 };
-let tourI = -1, tourList = null;
+let tourI = -1, tourList = null, tourBusy = false, tourSeq = 0;
 const tourSleep = ms => new Promise(r => setTimeout(r, ms));
-async function tourShow(i) {
-  tourI = i; const st = tourList[i];
-  if (st.go && view !== st.go) { location.hash = st.go; await tourSleep(400); }
-  if (st.pre) { st.pre(); await tourSleep(300); }
+const tourVisible = el => el && el.getClientRects().length && el.offsetParent !== null;
+// ждём, пока страница перестанет прокручиваться
+async function tourSettle() {
+  let last = -1, same = 0;
+  for (let i = 0; i < 60 && same < 4; i++) { await new Promise(r => requestAnimationFrame(r)); same = scrollY === last ? same + 1 : 0; last = scrollY; }
+}
+// плавно подводим элемент к центру экрана (высокий — к верху, под шапку)
+async function tourScroll(el) {
+  const r = el.getBoundingClientRect(), vh = innerHeight, head = $('header.top')?.offsetHeight || 64;
+  const y = r.height > vh * 0.55 ? scrollY + r.top - head - 16 : scrollY + r.top - (vh - r.height) / 2;
+  if (Math.abs(y - scrollY) > 4) { scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); await tourSettle(); }
+}
+async function tourShow(i, dir = 1) {
+  const seq = ++tourSeq;
+  tourBusy = true; tourI = i;
+  const st = tourList[i], cd = $('#tcard');
+  cd.classList.add('fade');
+  await tourSleep(160);
+  if (st.go && view !== st.go) { location.hash = st.go; await tourSleep(320); }
+  if (st.pre) { st.pre(); await tourSleep(260); }
+  if (seq !== tourSeq) return;
   const el = document.querySelector(st.el);
-  if (el) { el.scrollIntoView({ block: 'center', behavior: 'instant' }); await tourSleep(60); }
-  $('#tnum').innerHTML = `<span class="tdots">` + tourList.map((_, j) => `<i class="` + (j <= i ? 'on' : '') + `"></i>`).join('') + `</span>Шаг ` + (i + 1) + ' из ' + tourList.length;
+  if (st.opt && !tourVisible(el)) { tourBusy = false; const j = i + dir; if (j >= 0 && j < tourList.length) return tourShow(j, dir); return endTour(); }
+  if (tourVisible(el)) await tourScroll(el);
+  if (seq !== tourSeq) return;
+  const ch = [...new Set(tourList.map(s => s.c))], ci = ch.indexOf(st.c), inCh = tourList.filter(s => s.c === st.c), k = inCh.indexOf(st) + 1;
+  $('#tnum').innerHTML = `<span class="tdots">${ch.map((c, j) => `<i class="${j < ci ? 'on' : j === ci ? 'cur' : ''}" title="${c}"></i>`).join('')}</span>${st.c}${inCh.length > 1 ? ` · ${k} из ${inCh.length}` : ''}`;
   $('#ttitle').textContent = st.t; $('#ttext').textContent = st.x;
   $('#tprev').hidden = i === 0;
   $('#tnext').textContent = i === tourList.length - 1 ? 'Понятно' : 'Далее';
+  tourBusy = false;
   tourPlace();
+  requestAnimationFrame(() => cd.classList.remove('fade'));
 }
 // подсветка вокруг элемента и подсказка снизу или сверху от него, в пределах экрана
 function tourPlace() {
-  if (tourI < 0) return;
+  if (tourI < 0 || tourBusy) return;
   const el = document.querySelector(tourList[tourI].el), sp = $('#tspot'), cd = $('#tcard');
-  const vw = innerWidth, vh = innerHeight;
-  let r = el?.getBoundingClientRect();
-  if (!r || !r.width) r = { left: vw / 2, top: vh / 2, width: 0, height: 0, right: vw / 2, bottom: vh / 2 };
-  const pad = 6, top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad);
-  const h = Math.min(r.height + 2 * pad, vh - top - 4), w = Math.min(r.width + 2 * pad, vw - left - 4);
+  const vw = innerWidth, vh = innerHeight, head = 0;
+  let r = tourVisible(el) ? el.getBoundingClientRect() : null;
+  if (!r) r = { left: vw / 2, top: vh / 2, width: 0, height: 0 };
+  const pad = 6, top = Math.max(4 + head, r.top - pad), left = Math.max(4, r.left - pad);
+  const h = Math.max(0, Math.min(r.top + r.height + pad, vh - 4) - top), w = Math.min(r.width + 2 * pad, vw - left - 4);
   Object.assign(sp.style, { top: top + 'px', left: left + 'px', width: w + 'px', height: h + 'px' });
   const ch = cd.offsetHeight, cw = cd.offsetWidth, gap = 14;
   let ct = top + h + gap;
   if (ct + ch > vh - 8) ct = top - ch - gap;
-  if (ct < 8) ct = Math.max(8, vh - ch - 8);
+  if (ct < 8) ct = Math.max(8, Math.min(vh - ch - 8, top + 20));
   const cl = Math.min(Math.max(8, left + w / 2 - cw / 2), vw - cw - 8);
   Object.assign(cd.style, { top: ct + 'px', left: cl + 'px' });
 }
 function startTour() {
   tourList = TOUR[isCo() ? 'company' : 'client'];
-  $('#tour').hidden = false;
+  const t = $('#tour'); t.hidden = false; t.classList.remove('on');
+  requestAnimationFrame(() => t.classList.add('on'));
   tourShow(0);
 }
 function endTour() {
-  $('#tour').hidden = true; tourI = -1;
+  const t = $('#tour'); t.classList.remove('on'); tourI = -1; tourSeq++;
+  setTimeout(() => { if (tourI < 0) t.hidden = true; }, 250);
   try { localStorage.setItem('mk.tour.' + (isCo() ? 'company' : 'client'), '1'); } catch {}
 }
-$('#tnext').onclick = () => tourI < tourList.length - 1 ? tourShow(tourI + 1) : endTour();
-$('#tprev').onclick = () => tourI > 0 && tourShow(tourI - 1);
+$('#tnext').onclick = () => { if (tourBusy) return; tourI < tourList.length - 1 ? tourShow(tourI + 1, 1) : endTour(); };
+$('#tprev').onclick = () => { if (!tourBusy && tourI > 0) tourShow(tourI - 1, -1); };
 $('#tskip').onclick = endTour;
 $('#tourBtn').onclick = startTour;
 $('#mTour').onclick = startTour;

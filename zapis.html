@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f3ee">
+<title>Выберите время замера</title>
+<style>
+  :root { --bg:#f7f3ee; --card:#fff; --ink:#1f1813; --mut:#6e6359; --line:#e6ddd3; --acc:#e8642a; --accl:#fff1e9; --ok:#1f8a55; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; cursor: pointer; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(140deg, #ff9a5c, #e0561d); display: grid; place-items: center; font-weight: 900; color: #fff; }
+  .brand b { display: block; }
+  .brand small { color: var(--mut); }
+  h1 { margin: 4px 0 0; font-size: 24px; line-height: 1.2; letter-spacing: -.01em; }
+  .lead { margin: 0; color: var(--mut); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+  .who { display: flex; gap: 12px; align-items: center; }
+  .av { width: 44px; height: 44px; border-radius: 50%; background: #dbe9ff; color: #24508f; display: grid; place-items: center; font-weight: 800; flex: none; }
+  .who small { display: block; color: var(--mut); font-size: 13px; }
+  .sec { font-size: 12px; font-weight: 800; color: var(--mut); letter-spacing: .05em; margin: 0 0 10px; }
+  .days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+  .day { flex: 0 0 66px; height: 74px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; scroll-snap-align: start; color: var(--ink); }
+  .day small { font-size: 12px; color: var(--mut); }
+  .day b { font-size: 20px; }
+  .day.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .day.on small { color: #d9cfc6; }
+  .day:disabled { opacity: .4; cursor: default; }
+  .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .t { height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font-size: 17px; font-weight: 700; color: var(--ink); }
+  .t:hover:not(:disabled) { border-color: var(--acc); }
+  .t.on { background: var(--accl); border: 2px solid var(--acc); color: #a8400f; }
+  .t:disabled { color: #b9aea4; text-decoration: line-through; font-weight: 500; cursor: default; background: #faf7f3; }
+  .cta { height: 56px; border: 0; border-radius: 16px; background: var(--acc); color: #fff; font-weight: 800; font-size: 17px; width: 100%; }
+  .cta:disabled { background: #e9ddd2; color: #a3968a; cursor: default; }
+  .alt { text-align: center; font-size: 14px; color: var(--mut); }
+  .alt a { color: var(--acc); font-weight: 700; }
+  .done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 16px; }
+  .chk { width: 64px; height: 64px; border-radius: 50%; background: #e3f5eb; color: var(--ok); display: grid; place-items: center; }
+  .done h2 { margin: 0; font-size: 22px; }
+  .big { font-size: 20px; font-weight: 800; }
+  .row { display: flex; gap: 8px; width: 100%; }
+  .row button, .row a { flex: 1; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font-weight: 700; display: grid; place-items: center; text-decoration: none; color: var(--ink); }
+  .note { font-size: 12px; color: var(--mut); text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><div class="logo" aria-hidden="true">П</div><div><b>[НАЗВАНИЕ КОМПАНИИ]</b><small>Шкафы и гардеробные на заказ</small></div></div>
+
+  <div id="pick">
+    <h1 id="h1">Выберите удобное время замера</h1>
+    <p class="lead" id="lead" style="margin-top:6px">Замерщик приедет, снимет размеры и покажет образцы. Это бесплатно, около 40 минут.</p>
+  </div>
+
+  <div class="card who" id="whoCard">
+    <div class="av" aria-hidden="true">З</div>
+    <div><b>Замерщик</b><small id="addr">Адрес: Восток-5, 31</small></div>
+  </div>
+
+  <div id="pick2" style="display:flex;flex-direction:column;gap:16px">
+    <div><p class="sec">ДЕНЬ</p><div class="days" id="days" role="group" aria-label="День"></div></div>
+    <div><p class="sec">ВРЕМЯ</p><div class="times" id="times" role="group" aria-label="Время"></div></div>
+    <button class="cta" id="ok" type="button" disabled>Выберите время</button>
+    <div class="alt">Нет подходящего времени? <a href="https://wa.me/" target="_blank" rel="noopener">Напишите нам</a></div>
+  </div>
+
+  <div class="card done" id="done" hidden>
+    <div class="chk"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></div>
+    <h2>Вы записаны</h2>
+    <div class="big" id="when"></div>
+    <div style="color:var(--mut)" id="addr2"></div>
+    <div style="color:var(--mut);font-size:14px">За день пришлём напоминание в WhatsApp.</div>
+    <div class="row"><button type="button" id="change">Изменить</button><a href="#" id="ics" download="zamer.ics">В календарь</a></div>
+  </div>
+
+  <p class="note">Макет страницы, которую увидит клиент по ссылке из WhatsApp. Зачёркнуто — время уже занято.</p>
+</div>
+<script>
+const P = new URLSearchParams(location.search);
+const kind = P.get('k') === 's' ? 's' : 'z', name = P.get('n') || '', addr = P.get('a') || 'Восток-5, 31';
+const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const WD = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+const TIMES = kind === 's' ? ['09:00', '13:00'] : ['10:00', '12:00', '14:00', '16:00', '18:00'];
+const base = new Date(2026, 11, 15);
+const days = Array.from({ length: 8 }, (_, i) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + i));
+// занято — для примера
+const busy = (di, t) => days[di].getDay() === 0 || (di * 7 + parseInt(t)) % 4 === 0;
+let d = days.findIndex((x, i) => x.getDay() !== 0 && TIMES.some(t => !busy(i, t))), t = '';
+const $ = id => document.getElementById(id);
+if (name) $('h1').textContent = `${name}, выберите удобное время ${kind === 's' ? 'сборки' : 'замера'}`;
+if (kind === 's') { $('lead').textContent = 'Сборщики привезут и соберут шкаф. Занимает 3–5 часов.'; document.querySelector('.who b').textContent = 'Бригада сборщиков'; document.querySelector('.av').textContent = 'С'; }
+$('addr').textContent = 'Адрес: ' + addr;
+function draw() {
+  $('days').innerHTML = days.map((x, i) => `<button type="button" class="day${i === d ? ' on' : ''}" data-d="${i}" ${x.getDay() === 0 ? 'disabled' : ''} aria-pressed="${i === d}"><small>${i === 0 ? 'Завтра' : WD[x.getDay()]}</small><b>${x.getDate()}</b><small>${MON[x.getMonth()].slice(0, 3)}</small></button>`).join('');
+  $('times').innerHTML = TIMES.map(x => `<button type="button" class="t${x === t ? ' on' : ''}" data-t="${x}" ${busy(d, x) ? 'disabled aria-label="' + x + ' занято"' : ''} aria-pressed="${x === t}">${x}</button>`).join('');
+  $('ok').disabled = !t;
+  $('ok').textContent = t ? `Записаться: ${days[d].getDate()} ${MON[days[d].getMonth()]}, ${t}` : 'Выберите время';
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-d]'); if (a) { d = +a.dataset.d; t = ''; draw(); return; }
+  const b = e.target.closest('[data-t]'); if (b) { t = b.dataset.t; draw(); }
+});
+$('ok').onclick = () => {
+  const x = days[d];
+  $('when').textContent = `${WD[x.getDay()]}, ${x.getDate()} ${MON[x.getMonth()]}, ${t}`;
+  $('addr2').textContent = addr;
+  const [hh, mm] = t.split(':'), pad = n => String(n).padStart(2, '0'), ds = `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}`;
+  const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTSTART:${ds}T${hh}${mm}00\r\nDTEND:${ds}T${pad(+hh + 1)}${mm}00\r\nSUMMARY:${kind === 's' ? 'Сборка шкафа' : 'Замер шкафа'}\r\nLOCATION:${addr}\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+  $('ics').href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+  $('pick2').hidden = true; $('pick').hidden = true; $('done').hidden = false;
+};
+$('change').onclick = () => { $('pick2').hidden = false; $('pick').hidden = false; $('done').hidden = true; };
+draw();
+</script>
+</body>
+</html>

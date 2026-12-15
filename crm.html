@@ -128,6 +128,58 @@
   .hist li::before { content: ""; position: absolute; left: -23px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--acc); border: 2px solid var(--card); }
   .hist time { display: block; font-size: 12px; color: var(--mut); }
   .tabbar { display: none; }
+  /* календарь */
+  .cal { display: grid; grid-template-columns: 110px repeat(6, minmax(130px, 1fr)); gap: 6px; overflow-x: auto; }
+  .cal .hd { font-size: 12px; font-weight: 700; color: var(--mut); padding: 4px 6px; }
+  .cal .hd.today { color: var(--acc2); }
+  .cal .who { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; padding: 6px; }
+  .slotc { background: var(--card); border: 1px solid #2a221c; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 6px; min-height: 120px; }
+  .ev { border-radius: 9px; padding: 6px 8px; font-size: 12px; line-height: 1.3; border-left: 3px solid; background: #2b231d; text-align: left; border-top: 0; border-right: 0; border-bottom: 0; width: 100%; color: var(--ink); }
+  .ev b { display: block; font-size: 13px; }
+  .ev small { color: var(--mut); }
+  .free { border: 1px dashed #4a3d33; background: none; border-radius: 9px; height: 34px; font-size: 12px; color: var(--mut); width: 100%; }
+  .free:hover { border-color: var(--acc); color: var(--acc2); }
+  .info { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #cfeedd; background: var(--wab); border: 1px solid #1f4a32; border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; }
+  /* роботы */
+  .rob { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .rst { background: #1c1713; border: 1px solid #2a221c; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .rule { background: var(--card); border: 1px solid #2a221c; border-radius: 12px; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; }
+  .rule .tx { flex: 1; font-size: 13px; }
+  .rule .when { color: var(--mut); font-size: 12px; display: block; margin-bottom: 2px; }
+  .rule.off { opacity: .45; }
+  .sw { position: relative; width: 40px; height: 24px; flex: none; }
+  .sw input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .sw span { position: absolute; inset: 0; border-radius: 12px; background: #3a2f27; transition: .15s; pointer-events: none; }
+  .sw span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #d8cdc1; transition: .15s; }
+  .sw input:checked + span { background: var(--acc); }
+  .sw input:checked + span::after { left: 19px; background: #1a0f08; }
+  .sw input:focus-visible + span { outline: 2px solid var(--acc2); outline-offset: 2px; }
+  /* аналитика */
+  .an { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .box { background: var(--card); border: 1px solid #2a221c; border-radius: 16px; padding: 14px; }
+  .hb { display: grid; grid-template-columns: 110px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin-top: 8px; }
+  .hb .tr { height: 22px; border-radius: 6px; background: #2b231d; overflow: hidden; }
+  .hb .tr i { display: block; height: 100%; border-radius: 6px; }
+  .hb b { text-align: right; font-variant-numeric: tabular-nums; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th { text-align: left; color: var(--mut); font-weight: 600; padding: 6px 4px; border-bottom: 1px solid #2f261f; }
+  .tbl td { white-space: nowrap; padding: 8px 4px; border-bottom: 1px solid #2a221c; font-variant-numeric: tabular-nums; }
+  .tbl td:not(:first-child), .tbl th:not(:first-child) { text-align: right; }
+  /* документы */
+  .docs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .doc { height: auto; min-height: 64px; flex-direction: column; gap: 2px; font-size: 12px; }
+  .doc svg { color: var(--acc2); }
+  .m.pay .pv2 { display: flex; align-items: center; gap: 10px; padding: 10px; }
+  .m.pay .pv2 i { width: 40px; height: 40px; border-radius: 10px; background: #0f2a1c; display: grid; place-items: center; font-style: normal; font-weight: 900; color: var(--wa); }
+  dialog { border: 0; padding: 0; border-radius: 16px; background: #f7f3ee; color: #1d1712; width: min(620px, 94vw); max-height: 90vh; }
+  dialog::backdrop { background: #000a; }
+  .paper { padding: 28px 32px; font: 14px/1.55 Georgia, "Times New Roman", serif; }
+  .paper h3 { text-align: center; margin: 0 0 4px; font-size: 18px; }
+  .paper .c { text-align: center; color: #6b6158; margin: 0 0 16px; font-size: 13px; }
+  .paper mark { background: #ffe2cf; color: inherit; padding: 0 3px; border-radius: 3px; }
+  .dlgbar { display: flex; gap: 8px; padding: 12px 16px; background: #ece5dc; position: sticky; bottom: 0; }
+  .dlgbar .btn { color: #1d1712; background: #fff; border-color: #d8cec3; }
+  .dlgbar .btn.pri { background: var(--acc); border-color: var(--acc); }
   .demo { margin: 0 20px 16px; font-size: 12px; color: var(--mut); }
   @media (max-width: 1100px) {
     .drawer { position: fixed; inset: 0; max-width: none; height: auto; min-height: 0; border-radius: 0; border: 0; z-index: 20; display: none; }
@@ -137,7 +189,10 @@
   @media (max-width: 760px) {
     nav.side { display: none; }
     .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #18130fee; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid #2a221c; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; }
-    .tabbar .nv { flex: 1; width: auto; }
+    .tabbar { justify-content: flex-start; overflow-x: auto; }
+    .tabbar .nv { flex: 0 0 72px; width: auto; }
+    .cal { grid-template-columns: 84px repeat(6, 140px); }
+    .hb { grid-template-columns: 92px 1fr 60px; }
     main { padding-bottom: 80px; }
     .head { padding: 14px 14px 0; }
     .search { flex: 1 1 100%; order: 5; }
@@ -161,6 +216,11 @@
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></symbol>
 </svg>
 
@@ -186,6 +246,7 @@
   </main>
 </div>
 <nav class="tabbar" id="navBot" aria-label="Разделы"></nav>
+<dialog id="dlg" aria-label="Документ"></dialog>
 
 <script>
 const STAGES = [
@@ -240,12 +301,13 @@ const spark = (pts, c) => { const mx = Math.max(...pts), mn = Math.min(...pts);
 
 function nav() {
   const late = D.filter(d => d.due === 'late' && !d.done).length;
-  const h = [['board', 'board', 'Воронка'], ['chats', 'chat', 'Чаты'], ['tasks', 'task', 'Задачи'], ['measure', 'ruler', 'Замер']].map(([v, i, l]) =>
+  const h = [['board', 'board', 'Воронка'], ['chats', 'chat', 'Чаты'], ['tasks', 'task', 'Задачи'], ['cal', 'cal', 'Календарь'], ['robots', 'bolt', 'Роботы'], ['stats', 'chart', 'Аналитика'], ['measure', 'ruler', 'Замер']].map(([v, i, l]) =>
     `<button type="button" class="nv${view === v ? ' on' : ''}" data-view="${v}">${ic(i)}${l}${v === 'chats' && unread() ? `<span class="dot">${unread()}</span>` : ''}${v === 'tasks' && late ? `<span class="dot" style="background:#ff8a6b;color:#2a0d05">${late}</span>` : ''}</button>`).join('');
   $('navSide').innerHTML = h; $('navBot').innerHTML = h;
 }
 function head() {
-  $('ttl').textContent = { board: 'Воронка', chats: 'Чаты WhatsApp', tasks: 'Задачи', measure: 'Замер' }[view];
+  $('ttl').textContent = TITLES[view];
+  $('kpis').style.display = ['board', 'chats', 'tasks'].includes(view) ? '' : 'none';
   $('ttlSub').textContent = view === 'chats' ? `непрочитанных: ${unread()}` : `сегодня ${D.filter(d => d.due && !d.done).length} задач, просрочено ${D.filter(d => d.due === 'late' && !d.done).length}`;
   $('team').innerHTML = `<button type="button" class="all${who === 'all' ? ' on' : ''}" data-who="all">Все</button>` +
     Object.entries(STAFF).map(([k, v]) => `<button type="button" class="${who === k ? 'on' : ''}" style="background:${v[1]}" data-who="${k}" title="${v[0]}" aria-label="${v[0]}">${v[0][0]}</button>`).join('');
@@ -283,6 +345,74 @@ function tasks() {
 }
 function measure() { return `<div class="list" style="padding:18px"><b style="font-size:16px">Режим «Замер»</b><p style="color:var(--mut);margin:6px 0 14px">Шаги замера с рулеткой и итог с проверкой завала стен. Результат попадает в карточку клиента.</p><a class="btn pri" href="zamer.html" style="text-decoration:none">Открыть макет замера</a></div>`; }
 
+const TITLES = { board: 'Воронка', chats: 'Чаты WhatsApp', tasks: 'Задачи', cal: 'Календарь выездов', robots: 'Роботы', stats: 'Аналитика', measure: 'Замер' };
+const DAYS = ['Пн 14', 'Вт 15', 'Ср 16', 'Чт 17', 'Пт 18', 'Сб 19'];
+const EV = [
+  ['z', 0, '10:00', 'Нурлан', 'Асанбай, 8', 'Замер'], ['z', 0, '15:00', 'Айгерим', 'мкр. Джал, 12', 'Замер'], ['z', 1, '11:00', 'Бакыт', 'Токтогула, 45', 'Замер'],
+  ['z', 3, '10:00', 'Эркин', 'Восток-5, 31', 'Перемер'], ['s', 1, '10:00', 'Асель', 'Магистраль, 3', 'Сборка · 4 ч'], ['s', 2, '09:00', 'Тимур', 'Тунгуч, 19', 'Сборка · весь день'],
+  ['s', 4, '10:00', 'Жаныл', 'Киевская, 77', 'Сборка · 5 ч'], ['a', 0, '12:00', 'Динара', 'офис', 'Встреча, образцы'],
+];
+let ROB = [
+  ['lead', 'Пришло сообщение в WhatsApp от нового номера', 'Создать заявку и дать менеджеру 15 минут на ответ', 1],
+  ['lead', 'Заявка без ответа 15 минут', 'Уведомить руководителя', 1],
+  ['measure', 'Назначен замер', 'Клиенту в WhatsApp: дата, время, имя замерщика', 1],
+  ['measure', 'За день до замера', 'Напомнить клиенту и замерщику', 1],
+  ['measure', 'Замерщик внёс размеры', 'Перевести на «Предложение», собрать шкаф по замеру', 1],
+  ['calc', 'Клиент открыл предложение', 'Задача менеджеру: позвонить через 1 час', 1],
+  ['calc', 'Предложение не открыто 2 дня', 'Отправить напоминание в WhatsApp', 1],
+  ['deal', 'Пришла предоплата по ссылке', 'Перевести в «Цех», отправить детали и раскрой в цех', 1],
+  ['deal', 'Подписан договор', 'Сформировать счёт на предоплату', 0],
+  ['prod', 'Цех отметил «готово»', 'Клиенту: «Шкаф готов, выберите день сборки»', 1],
+  ['mount', 'Сборщик загрузил фото', 'Отправить клиенту счёт на остаток', 1],
+  ['done', 'Через 2 дня после оплаты', 'Попросить отзыв в 2ГИС / Instagram', 1],
+  ['done', 'Через 11 месяцев', 'Предложить прихожую или кухню со скидкой', 0],
+];
+function cal() {
+  const staff = [['z', 'Замерщик'], ['s', 'Сборщик'], ['a', 'Менеджер']];
+  return `<div class="info">${ic('chat', 'width:16px;height:16px;color:#25d366')}Клиент получает в WhatsApp дату и время, а за день — напоминание. Нажмите на выезд — откроется клиент; «+ свободно» — записать открытого клиента.</div>
+  <div class="cal"><div></div>${DAYS.map((d, i) => `<div class="hd${i === 0 ? ' today' : ''}">${d}${i === 0 ? ' · сегодня' : ''}</div>`).join('')}
+  ${staff.filter(([k]) => who === 'all' || who === k).map(([k, l]) => `<div class="who">${avS(k)}${l}</div>${DAYS.map((_, di) => {
+    const es = EV.map((e, i) => [e, i]).filter(([e]) => e[0] === k && e[1] === di).sort((a, b) => a[0][2].localeCompare(b[0][2]));
+    return `<div class="slotc">${es.map(([e, i]) => `<button type="button" class="ev" style="border-color:${STAFF[k][1]}" data-ev="${i}"><b>${e[2]} ${esc(e[3])}</b>${esc(e[5])}<br><small>${esc(e[4])}</small></button>`).join('')}${es.length < 2 ? `<button type="button" class="free" data-free="${k},${di}">+ свободно</button>` : ''}</div>`; }).join('')}`).join('')}</div>`;
+}
+function robots() {
+  return `<div class="info">${ic('bolt', 'width:16px;height:16px')}Роботы сами двигают заказ и пишут клиенту. Включайте нужные — каждый работает на своём этапе.</div>
+  <div class="rob">${STAGES.map(s => { const rs = ROB.map((r, i) => [r, i]).filter(([r]) => r[0] === s.id); return rs.length ? `<div class="rst"><div class="colh"><i style="background:${s.c}"></i>${s.t}<small>${rs.filter(([r]) => r[3]).length} из ${rs.length}</small></div>
+    ${rs.map(([r, i]) => `<div class="rule${r[3] ? '' : ' off'}"><span class="tx"><span class="when">Когда: ${esc(r[1])}</span>${esc(r[2])}</span><label class="sw"><input type="checkbox" data-rob="${i}"${r[3] ? ' checked' : ''} aria-label="${esc(r[2])}"><span></span></label></div>`).join('')}</div>` : ''; }).join('')}</div>`;
+}
+function stats() {
+  const fun = [['Заявки', 64], ['Замер', 41], ['Предложение', 36], ['Договор', 22], ['Оплачено', 18]];
+  const src = [['Instagram', 26, '#c69cff'], ['WhatsApp', 17, '#25d366'], ['Сарафан', 11, '#ffb38a'], ['2ГИС', 7, '#8fc1ff'], ['Сайт', 3, '#aea295']];
+  const why = [['Дорого', 9], ['Ушли к конкуренту', 6], ['Передумали', 5], ['Долго ждать', 3]];
+  const bars = (arr, mx, c, suf = '') => arr.map(([l, v, cc]) => `<div class="hb"><span>${l}</span><span class="tr"><i style="width:${v / mx * 100}%;background:${cc || c}"></i></span><b>${v}${suf}</b></div>`).join('');
+  return `<div class="info" style="background:#2b2210;border-color:#6e5418;color:#f6e3b8">Цифры для примера — в приложении будут считаться из заказов.</div>
+  <div class="kpis" style="padding:0 0 12px"><div class="kpi"><div><small>Конверсия заявка → оплата</small><b>28%</b></div></div><div class="kpi"><div><small>Средний чек, сом</small><b>71 400</b></div></div><div class="kpi"><div><small>От заявки до оплаты</small><b>19 дн.</b></div></div><div class="kpi"><div><small>Ответ на заявку</small><b>11 мин</b></div></div></div>
+  <div class="an">
+    <div class="box"><div class="sec">ВОРОНКА ЗА МЕСЯЦ</div>${fun.map(([l, v], i) => `<div class="hb"><span>${l}</span><span class="tr"><i style="width:${v / 64 * 100}%;background:${STAGES[[0, 1, 2, 3, 6][i]].c}"></i></span><b>${v}${i ? ` <small style="color:var(--mut);font-weight:500">${Math.round(v / fun[i - 1][1] * 100)}%</small>` : ''}</b></div>`).join('')}</div>
+    <div class="box"><div class="sec">ОТКУДА КЛИЕНТЫ</div>${bars(src, 26)}</div>
+    <div class="box"><div class="sec">ПОЧЕМУ ОТКАЗАЛИСЬ</div>${bars(why, 9, '#ff8a6b')}</div>
+    <div class="box"><div class="sec">МЕНЕДЖЕРЫ</div><table class="tbl"><thead><tr><th>Имя</th><th>Заявки</th><th>Продажи</th><th>Конв.</th><th>Сумма, сом</th></tr></thead><tbody>
+      <tr><td>Менеджер 1</td><td>38</td><td>12</td><td>32%</td><td>874 000</td></tr><tr><td>Менеджер 2</td><td>26</td><td>6</td><td>23%</td><td>411 000</td></tr></tbody></table></div>
+  </div>`;
+}
+function docHtml(d, kind) {
+  const half = Math.round(d.sum / 2), today = '15.12.2026';
+  if (kind === 'bill') return `<h3>Счёт на оплату № 0${d.id}</h3><p class="c">от ${today}</p><p>Поставщик: <mark>[НАЗВАНИЕ КОМПАНИИ]</mark><br>Покупатель: <mark>${esc(d.n)}</mark>, ${esc(d.ph)}</p><p>Предоплата 50% за изготовление: <mark>${esc(d.what)}</mark></p><p style="font-size:18px">К оплате: <b><mark>${fmt(half)} сом</mark></b></p><p>Реквизиты: <mark>[РЕКВИЗИТЫ]</mark></p>`;
+  if (kind === 'act') return `<h3>Акт выполненных работ</h3><p class="c">к договору № 0${d.id} от ${today}</p><p>Исполнитель изготовил и установил: <mark>${esc(d.what)}</mark> по адресу <mark>${esc(d.addr)}</mark>.</p><p>Сумма: <mark>${fmt(d.sum)} сом</mark>. Претензий по качеству и срокам нет.</p><p style="margin-top:28px">Заказчик ____________ <mark>${esc(d.n)}</mark></p>`;
+  return `<h3>Договор № 0${d.id}</h3><p class="c">на изготовление мебели · ${today}</p>
+    <p><mark>[НАЗВАНИЕ КОМПАНИИ]</mark> (Исполнитель) и <mark>${esc(d.n)}</mark>, тел. <mark>${esc(d.ph)}</mark> (Заказчик), заключили договор:</p>
+    <p>1. Исполнитель изготавливает и устанавливает: <mark>${esc(d.what)}</mark>, размеры <mark>1 796 × 2 396 × 612 мм</mark>, декор <mark>Дуб сонома / Кашемир</mark>, по эскизу (приложение 1).</p>
+    <p>2. Адрес установки: <mark>${esc(d.addr)}</mark>.</p>
+    <p>3. Цена: <mark>${fmt(d.sum)} сом</mark>. Предоплата 50% — <mark>${fmt(half)} сом</mark>, остаток — после установки.</p>
+    <p>4. Срок изготовления — <mark>10 рабочих дней</mark> с момента предоплаты.</p>
+    <p style="margin-top:24px">Исполнитель ____________ &nbsp;&nbsp;&nbsp; Заказчик ____________</p>`;
+}
+function openDoc(d, kind) {
+  const names = { contract: 'Договор', bill: 'Счёт', act: 'Акт' };
+  $('dlg').innerHTML = `<div class="paper">${docHtml(d, kind)}<p style="font:12px system-ui;color:#6b6158;margin-top:18px">Оранжевым — то, что подставилось из заказа само.</p></div>
+    <div class="dlgbar"><button class="btn" type="button" data-dlg="close">Закрыть</button><span class="grow"></span><button class="btn" type="button" onclick="window.print()">Печать</button><button class="btn pri" type="button" data-dlg="${kind}">Отправить в WhatsApp</button></div>`;
+  $('dlg').dataset.name = names[kind]; $('dlg').showModal();
+}
 function drawer() {
   const d = D.find(x => x.id === sel), el = $('drawer');
   el.classList.toggle('open', open);
@@ -299,6 +429,8 @@ function drawer() {
   if (tab === 'chat') { const m = $('msgs'); m.scrollTop = m.scrollHeight; }
 }
 function bubble(d, [k, txt, tm]) {
+  if (k === 'pay') return `<div class="m out card pay"><div class="pv2"><i>QR</i><span><b>Оплата предоплаты</b><span style="display:block;font-size:12px;color:#a8dcbf">${fmt(Math.round(d.sum / 2))} сом · картой или QR</span></span></div><div class="meta" style="padding:0 10px 6px">${esc(tm)} <span class="tick">✓✓</span></div></div>`;
+  if (k === 'doc') return `<div class="m out card pay"><div class="pv2"><i style="color:var(--acc2);background:#2a1c14">PDF</i><span><b>${esc(txt)} № 0${d.id}.pdf</b><span style="display:block;font-size:12px;color:#a8dcbf">заполнен из заказа</span></span></div><div class="meta" style="padding:0 10px 6px">${esc(tm)} <span class="tick">✓✓</span></div></div>`;
   if (k === 'offer') return `<div class="m out card"><div class="pv"><i></i><i></i><i></i></div><div class="cb"><b>${esc(d.what)}</b><span>${fmt(d.sum)} сом · открыть в 3D</span><div class="meta">${esc(tm)} <span class="tick">✓✓</span></div></div></div>`;
   return `<div class="m ${k}">${esc(txt)}<div class="meta">${esc(tm)}${k === 'out' ? ' <span class="tick">✓✓</span>' : ''}</div></div>`;
 }
@@ -313,13 +445,17 @@ function chatPane(d) {
 function orderPane(d) {
   return `<div class="od"><div class="money"><div><small>Сумма</small><b>${fmt(d.sum)}</b></div><div><small>Внесено</small><b>${fmt(d.paid)}</b></div><div><small>Остаток</small><b style="color:${d.sum - d.paid ? 'var(--warn)' : 'var(--ok)'}">${fmt(d.sum - d.paid)}</b></div></div>
     <dl class="kv"><dt>Изделие</dt><dd>${esc(d.what)}</dd><dt>Замер</dt><dd>${d.st === 'lead' ? '—' : '1 796 × 2 396 × 612'}</dd><dt>Декор</dt><dd>Дуб сонома / Кашемир</dd><dt>Ответственный</dt><dd>${STAFF[d.who][0]}</dd><dt>Следующий шаг</dt><dd>${esc(d.task)}</dd></dl>
+    <div class="sec" style="margin:0">ДОКУМЕНТЫ ИЗ ШАБЛОНА</div>
+    <div class="docs"><button class="btn doc" type="button" data-doc="contract">${ic('doc')}Договор</button><button class="btn doc" type="button" data-doc="bill">${ic('doc')}Счёт</button><button class="btn doc" type="button" data-doc="act">${ic('doc')}Акт</button></div>
+    <button class="btn" type="button" data-pay style="background:var(--wab);border-color:#1f4a32;color:#bff0d2">${ic('card')}Отправить ссылку на оплату · ${fmt(Math.round(d.sum / 2))} сом</button>
     <div style="display:flex;gap:8px"><button class="btn" type="button" style="flex:1">${ic('box')}Эскиз</button><button class="btn pri" type="button" style="flex:1" data-next>Дальше →</button></div></div>`;
 }
 function histPane(d) {
   const h = ['Заявка из WhatsApp', 'Замер: 1 796 × 2 396 × 612', 'Отправлено предложение', 'Договор, предоплата', 'Передано в цех', 'Собрано', 'Оплачено полностью'].slice(0, STAGES.indexOf(stg(d)) + 1);
   return `<div class="od"><ul class="hist">${h.reverse().map((x, i) => `<li>${esc(x)}<time>${i === 0 ? 'сегодня' : i + ' дн. назад'}</time></li>`).join('')}</ul></div>`;
 }
-function draw() { nav(); head(); $('view').innerHTML = { board, chats, tasks, measure }[view](); drawer(); }
+const VIEWS = { board, chats, tasks, cal, robots, stats, measure };
+function draw() { nav(); head(); $('view').innerHTML = VIEWS[view](); $('drawer').style.display = ['robots', 'stats', 'cal'].includes(view) && !open ? 'none' : ''; drawer(); }
 function setStage(d, i) { d.st = STAGES[i].id; if (d.st === 'done') d.paid = d.sum; d.due = ''; draw(); }
 function send(d, m) {
   d.chat.push([m[0], m[1], now()]); d.un = 0; draw();
@@ -337,12 +473,18 @@ document.addEventListener('click', e => {
   if (b = g('[data-stage]')) { setStage(D.find(x => x.id === sel), +b.dataset.stage); return; }
   if (g('[data-next]')) { const d = D.find(x => x.id === sel), i = STAGES.indexOf(stg(d)); if (i < STAGES.length - 1) setStage(d, i + 1); return; }
   if (b = g('[data-quick]')) { const d = D.find(x => x.id === sel); send(d, QUICK[+b.dataset.quick][1](d)); return; }
-  if (g('#close')) { open = false; drawer(); }
+  if (g('#close')) { open = false; draw(); return; }
+  if (b = g('[data-doc]')) { openDoc(D.find(x => x.id === sel), b.dataset.doc); return; }
+  if (b = g('[data-dlg]')) { const k = b.dataset.dlg; $('dlg').close(); if (k !== 'close') { tab = 'chat'; send(D.find(x => x.id === sel), ['doc', $('dlg').dataset.name]); } return; }
+  if (g('[data-pay]')) { tab = 'chat'; send(D.find(x => x.id === sel), ['pay', '']); return; }
+  if (b = g('[data-ev]')) { const e = EV[+b.dataset.ev], d = D.find(x => x.n === e[3]); if (d) { sel = d.id; open = true; tab = 'order'; draw(); } return; }
+  if (b = g('[data-free]')) { const [k, di] = b.dataset.free.split(','), d = D.find(x => x.id === sel); EV.push([k, +di, k === 's' ? '10:00' : '12:00', d.n, d.addr, k === 's' ? 'Сборка' : k === 'z' ? 'Замер' : 'Встреча']);
+    d.chat.push(['out', `${d.n}, записали вас: ${DAYS[+di]} декабря, ${k === 's' ? '10:00, сборка' : '12:00, замер'}. За день напомним.`, now()]); draw(); return; }
 });
 document.addEventListener('submit', e => { if (e.target.id !== 'comp') return; e.preventDefault(); const v = $('txt').value.trim(); if (v) send(D.find(x => x.id === sel), ['out', v]); });
 document.addEventListener('keydown', e => { if (e.target.id === 'txt' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('comp').requestSubmit(); } });
-document.addEventListener('change', e => { const c = e.target.closest('[data-task]'); if (c) { D.find(x => x.id === +c.dataset.task).done = c.checked; c.closest('.task').classList.toggle('done', c.checked); nav(); head(); } });
-$('q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); $('view').innerHTML = { board, chats, tasks, measure }[view](); });
+document.addEventListener('change', e => { const r = e.target.closest('[data-rob]'); if (r) { ROB[+r.dataset.rob][3] = r.checked ? 1 : 0; $('view').innerHTML = robots(); return; } const c = e.target.closest('[data-task]'); if (c) { D.find(x => x.id === +c.dataset.task).done = c.checked; c.closest('.task').classList.toggle('done', c.checked); nav(); head(); } });
+$('q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); $('view').innerHTML = VIEWS[view](); });
 $('view').addEventListener('dragstart', e => { const c = e.target.closest('.deal'); if (c) e.dataTransfer.setData('text/plain', c.dataset.id); });
 $('view').addEventListener('dragover', e => { const col = e.target.closest('.col'); if (!col) return; e.preventDefault(); document.querySelectorAll('.col.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over'); });
 $('view').addEventListener('drop', e => { const col = e.target.closest('.col'); if (!col) return; e.preventDefault(); const d = D.find(x => x.id === +e.dataTransfer.getData('text/plain')); if (d) { sel = d.id; setStage(d, STAGES.findIndex(s => s.id === col.dataset.st)); } });

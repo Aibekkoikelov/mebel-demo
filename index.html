@@ -640,6 +640,20 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
 .cutsheet header .shn{font-style:normal;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
 .cutsheet header .shn.many{background:var(--acc);border-color:var(--acc);color:#fff;font-size:1.1em}
 .pcount{font-size:15px}.pcount b{font-size:20px}
+
+/* обучение: затемнение, подсветка нужного места и подсказка рядом */
+.tourbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--pan);color:var(--acc);font-weight:800;font-size:17px;flex:none;margin-left:auto}
+@media(min-width:701px){.tourbtn{margin-left:0}}
+.tour{position:fixed;inset:0;z-index:100}
+.tspot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,6,4,.72);outline:3px solid var(--acc);outline-offset:3px;transition:all .25s ease;pointer-events:none}
+.tcard{position:fixed;width:min(360px,calc(100vw - 24px));background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.5);transition:top .25s ease,left .25s ease}
+.tcard small{color:var(--acc);font-weight:700;font-size:12px;letter-spacing:.04em}
+.tcard b{display:block;font-size:18px;margin:4px 0 6px}
+.tcard p{color:var(--mut);font-size:15px;line-height:1.45;margin:0 0 14px}
+.tcard .trow{display:flex;align-items:center;gap:8px}
+.tcard .trow span{flex:1}
+.tcard .btn{padding:9px 14px;min-height:0}
+.tdots{display:flex;gap:4px;margin:0 0 10px}.tdots i{height:4px;flex:1;border-radius:2px;background:var(--line)}.tdots i.on{background:var(--acc)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -661,8 +675,10 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
 <header class="top">
   <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="2" width="24" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><line x1="15" y1="2" x2="15" y2="26" stroke="currentColor" stroke-width="2"/><line x1="11" y1="12" x2="11" y2="17" stroke="#e2541b" stroke-width="2.4"/><line x1="19" y1="12" x2="19" y2="17" stroke="#e2541b" stroke-width="2.4"/><line x1="6" y1="29" x2="24" y2="29" stroke="currentColor" stroke-width="2"/></svg>Панда Мебель</div>
   <nav class="tabs" id="tabs" aria-label="Разделы"></nav>
+  <button class="tourbtn" id="tourBtn" title="Обучение: пошаговые подсказки" aria-label="Обучение">?</button>
   <button class="modechip" id="modeChip" title="Сменить режим"></button>
 </header>
+<div class="tour" id="tour" hidden><div class="tspot" id="tspot"></div><div class="tcard" id="tcard" role="dialog" aria-live="polite"><small id="tnum"></small><b id="ttitle"></b><p id="ttext"></p><div class="trow"><button class="linkbtn" id="tskip">Закрыть</button><span></span><button class="btn sec" id="tprev">Назад</button><button class="btn" id="tnext">Далее</button></div></div></div>
 
 <main class="main" id="main">
 <div id="ordBar" hidden></div>
@@ -713,6 +729,7 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
     <a href="#gallery"><b>Проекты и библиотека</b><small>Готовые решения и ваши сохранённые проекты</small></a>
     <a href="#orders"><b>Заявки с сайта</b><small>Заказчики размещают шкафы, вы предлагаете цену</small></a>
     <a href="#prices"><b>Прайс и настройки</b><small>Цены, наценка, конструктив, раскрой</small></a>
+    <button id="mTour"><b>Обучение</b><small>Пошаговые подсказки по программе</small></button>
     <button id="mMode"><b>Сменить режим</b><small>Сейчас: компания</small></button>
   </nav>
 </section>
@@ -6466,8 +6483,8 @@ function showWelcome() {
   $('#welcome').hidden = false;
 }
 const closeWelcome = () => { $('#welcome').hidden = true; };
-$('#wClient').onclick = () => { closeWelcome(); adv = false; sstep = 0; setMode('client'); location.hash = 'project'; };
-$('#wMaster').onclick = () => { closeWelcome(); setMode('company'); location.hash = 'clients'; };
+$('#wClient').onclick = () => { closeWelcome(); adv = false; sstep = 0; setMode('client'); location.hash = 'project'; tourFirst(); };
+$('#wMaster').onclick = () => { closeWelcome(); setMode('company'); location.hash = 'clients'; tourFirst(); };
 $('#wContinue').onclick = () => { closeWelcome(); setMode(mode); };
 $('#mMode').onclick = () => showWelcome();
 $('#wLogin').onclick = () => { closeWelcome(); if (!mode) setMode('client', true); authMode = 'login'; location.hash = 'orders'; renderOrders(); };
@@ -6480,6 +6497,86 @@ if (hasToken()) api('GET', '/api/me').then(r => onLogin(r.user)).catch(() => {})
 // Установка как приложение (PWA)
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
+/* ---------- обучение: пошаговые подсказки по программе ----------
+   Шаг: куда перейти (go), что сделать перед показом (pre), что подсветить (el), заголовок и текст. */
+const TOUR = {
+  company: [
+    { el: '#tabs', go: 'clients', t: 'Разделы программы', x: 'Заказы клиентов, конструктор, отчёты для цеха и «Ещё» — прайс, проекты, заявки с сайта.' },
+    { el: '#newOrdBtn', go: 'clients', t: 'Новый заказ', x: 'Начните с заказа: имя и телефон клиента. В заказе может быть несколько изделий — их детали раскраиваются вместе.' },
+    { el: '#steps', go: 'project', pre: () => document.querySelector('[data-st="0"]')?.click(), t: 'Шаги конструктора', x: 'Тип, размер, наполнение, цвет, петли и итог. Можно идти по порядку или нажать на любой шаг.' },
+    { el: '#stepBody', go: 'project', pre: () => document.querySelector('[data-st="1"]')?.click(), t: 'Размеры', x: 'Ширина, высота и глубина шкафа. Цифры можно вводить или крутить кнопками ±.' },
+    { el: '#fig', go: 'project', pre: () => document.querySelector('[data-st="2"]')?.click(), t: 'Эскиз шкафа', x: 'Нажмите на отделение на рисунке — выберите полки, штангу или ящики. Размеры на эскизе обновляются сразу.' },
+    { el: '#vseg', go: 'project', t: '3D, фото и чертёж', x: 'Покажите клиенту шкаф в 3D или прямо на фото его стены. Чертёж — с размерами для цеха.' },
+    { el: '#nextBtn', go: 'project', t: 'Дальше по шагам', x: 'Кнопка «Далее» ведёт к следующему шагу. На последнем — итог проекта.' },
+    { el: '#repTabs', go: 'reports', pre: () => document.querySelector('[data-rep="sum"]')?.click(), t: 'Отчёты', x: 'Смета, материалы, фурнитура, деталировка, карты кроя и задание на производство — для заказа целиком или для одного изделия.' },
+    { el: '.cutsheet, .cutwait', go: 'reports', pre: () => document.querySelector('[data-rep="cut"]')?.click(), t: 'Карты кроя', x: 'Программа перебирает раскладки: меньше листов, цельные остатки. Считает в фоне несколько секунд. Плашка «2 листа по этой карте» — сколько листов резать по одной карте.' },
+    { el: '#cutPdf', go: 'reports', t: 'PDF для пильщика', x: 'Отправьте карты в WhatsApp или распечатайте: каждая карта на своём листе А4.' },
+    { el: '.mlist a[href="#prices"]', go: 'more', t: 'Ваш прайс', x: 'Цены на ЛДСП, кромку, фурнитуру, наценку и настройки раскроя. Всё считается по вашим ценам.' },
+    { el: '#tourBtn', t: 'Готово!', x: 'Обучение всегда можно открыть снова — кнопка «?» вверху или «Ещё → Обучение».' },
+  ],
+  client: [
+    { el: '#stepBody', go: 'project', t: 'Соберите шкаф', x: 'Отвечайте на простые вопросы: где будет стоять, какого размера, что внутри. Можно менять в любой момент.' },
+    { el: '#fig', go: 'project', t: 'Ваш шкаф', x: 'Рисунок меняется сразу. Можно посмотреть в 3D или на фото своей стены.' },
+    { el: '#nextBtn', go: 'project', t: 'Дальше', x: 'Кнопка «Далее» — к следующему вопросу. В конце увидите примерную цену.' },
+    { el: '#tabs', t: 'Цена и мастера', x: 'В «Цене» — из чего она складывается. В «Мастерах» — отправьте шкаф компаниям, и они предложат свою цену.' },
+    { el: '#tourBtn', t: 'Готово!', x: 'Подсказки можно открыть снова кнопкой «?» вверху.' },
+  ],
+};
+let tourI = -1, tourList = null;
+const tourSleep = ms => new Promise(r => setTimeout(r, ms));
+async function tourShow(i) {
+  tourI = i; const st = tourList[i];
+  if (st.go && view !== st.go) { location.hash = st.go; await tourSleep(400); }
+  if (st.pre) { st.pre(); await tourSleep(300); }
+  const el = document.querySelector(st.el);
+  if (el) { el.scrollIntoView({ block: 'center', behavior: 'instant' }); await tourSleep(60); }
+  $('#tnum').innerHTML = `<span class="tdots">` + tourList.map((_, j) => `<i class="` + (j <= i ? 'on' : '') + `"></i>`).join('') + `</span>Шаг ` + (i + 1) + ' из ' + tourList.length;
+  $('#ttitle').textContent = st.t; $('#ttext').textContent = st.x;
+  $('#tprev').hidden = i === 0;
+  $('#tnext').textContent = i === tourList.length - 1 ? 'Понятно' : 'Далее';
+  tourPlace();
+}
+// подсветка вокруг элемента и подсказка снизу или сверху от него, в пределах экрана
+function tourPlace() {
+  if (tourI < 0) return;
+  const el = document.querySelector(tourList[tourI].el), sp = $('#tspot'), cd = $('#tcard');
+  const vw = innerWidth, vh = innerHeight;
+  let r = el?.getBoundingClientRect();
+  if (!r || !r.width) r = { left: vw / 2, top: vh / 2, width: 0, height: 0, right: vw / 2, bottom: vh / 2 };
+  const pad = 6, top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad);
+  const h = Math.min(r.height + 2 * pad, vh - top - 4), w = Math.min(r.width + 2 * pad, vw - left - 4);
+  Object.assign(sp.style, { top: top + 'px', left: left + 'px', width: w + 'px', height: h + 'px' });
+  const ch = cd.offsetHeight, cw = cd.offsetWidth, gap = 14;
+  let ct = top + h + gap;
+  if (ct + ch > vh - 8) ct = top - ch - gap;
+  if (ct < 8) ct = Math.max(8, vh - ch - 8);
+  const cl = Math.min(Math.max(8, left + w / 2 - cw / 2), vw - cw - 8);
+  Object.assign(cd.style, { top: ct + 'px', left: cl + 'px' });
+}
+function startTour() {
+  tourList = TOUR[isCo() ? 'company' : 'client'];
+  $('#tour').hidden = false;
+  tourShow(0);
+}
+function endTour() {
+  $('#tour').hidden = true; tourI = -1;
+  try { localStorage.setItem('mk.tour.' + (isCo() ? 'company' : 'client'), '1'); } catch {}
+}
+$('#tnext').onclick = () => tourI < tourList.length - 1 ? tourShow(tourI + 1) : endTour();
+$('#tprev').onclick = () => tourI > 0 && tourShow(tourI - 1);
+$('#tskip').onclick = endTour;
+$('#tourBtn').onclick = startTour;
+$('#mTour').onclick = startTour;
+addEventListener('resize', tourPlace);
+addEventListener('scroll', tourPlace, { passive: true });
+addEventListener('keydown', e => { if (tourI < 0) return; if (e.key === 'Escape') endTour(); if (e.key === 'ArrowRight') $('#tnext').click(); if (e.key === 'ArrowLeft') $('#tprev').click(); });
+// первый вход: подсказки запускаются сами (один раз для компании и один раз для заказчика)
+function tourFirst() {
+  const k = 'mk.tour.' + (isCo() ? 'company' : 'client');
+  let done = false; try { done = !!localStorage.getItem(k); } catch {}
+  if (!done) setTimeout(startTour, 900);
 }
 
 }

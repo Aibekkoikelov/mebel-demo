@@ -74,6 +74,26 @@
   .li .tx b { display: block; font-size: 14px; }
   .li .tx span { display: block; color: var(--mut); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .li time { font-size: 12px; color: var(--mut); }
+  .tk { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; padding: 12px 14px; border-top: 1px solid #2a221c; cursor: pointer; }
+  .tk:first-child { border-top: 0; }
+  .tk:hover { background: #271e18; }
+  .tk .tx { flex: 1 1 220px; min-width: 0; }
+  .tk .tx b { display: block; font-size: 15px; }
+  .tk .why { display: block; font-size: 13px; color: #ddd2c6; margin-top: 1px; }
+  .tk .meta2 { display: block; font-size: 12px; color: var(--mut); margin-top: 2px; }
+  .tk .acts2 { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+  .tk .go { height: 40px; padding: 0 14px; border-radius: 12px; border: 0; background: var(--acc); color: #1a0f08; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; white-space: nowrap; }
+  .tk .go.wa { background: var(--wa); color: #06210f; }
+  .tk .ok { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--mut); display: grid; place-items: center; }
+  .tk.done { opacity: .5; }
+  .tk.done .tx b { text-decoration: line-through; }
+  .tk.done .go { display: none; }
+  .tk.done .ok { background: #17301f; border-color: #2f4a37; color: var(--ok); }
+  .tban { margin: 10px 16px 0; background: #2a1c14; border: 1px solid #7a3d1f; border-radius: 12px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+  .tban .tx { flex: 1 1 180px; }
+  .tban b { display: block; font-size: 14px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #f5eee6; color: #1a0f08; font-weight: 700; padding: 12px 18px; border-radius: 14px; z-index: 50; box-shadow: 0 8px 30px #0008; }
+  @media (max-width: 760px) { .toast { bottom: 92px; } .tk .acts2 { width: 100%; } .tk .go { flex: 1; justify-content: center; } }
   .task input { width: 22px; height: 22px; accent-color: var(--acc); margin: 0; flex: none; }
   .task.done .tx b { text-decoration: line-through; color: var(--mut); }
   .sec { font-size: 12px; font-weight: 800; color: var(--mut); letter-spacing: .05em; margin: 4px 2px 10px; }
@@ -340,11 +360,43 @@ function chats() {
     <span class="tx"><b>${esc(d.n)} <small style="color:var(--mut);font-weight:500">· ${stg(d).t}</small></b><span>${esc(lastMsg(d))}</span></span>
     <span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><time>${esc(lastTime(d))}</time>${d.un ? `<span class="wa-n">${d.un}</span>` : ''}</span></button>`).join('')}</div>`;
 }
+// что сделать по задаче: [кнопка, действие, почему, вкладка клиента]
+const ACT = {
+  1: ['Отправить выбор времени', 'slot', 'Спрашивает цену шкафа-купе — сначала нужен замер', 'chat'],
+  2: ['Позвонить', 'call', 'Вчера обещал перезвонить и пропал', 'chat'],
+  3: ['Начать замер', 'measure', 'Сегодня 15:00 · Асанбай, 8 · домофон 45', 'order'],
+  4: ['Напомнить в WhatsApp', 'remind', 'Предложение отправлено 3 дня назад и не открыто', 'chat'],
+  5: ['Пересчитать и отправить', 'recalc', 'Хочет белый вместо кашемира и чёрные ручки', 'chat'],
+  6: ['Передать в цех', 'prod', 'Предоплата 40 000 сом получена', 'order'],
+  7: ['Открыть заказ', 'open', 'Распил готов, ждёт кромку', 'order'],
+  8: ['Маршрут', 'route', 'Сборка в 10:00 · Магистраль, 3', 'order'],
+  9: ['Попросить отзыв', 'review', 'Заказ оплачен, клиент доволен', 'chat'],
+};
+const actOf = d => ACT[d.id] || ['Открыть', 'open', '', 'order'];
+function goBtn(d) {
+  const [l, k] = actOf(d), wa = ['slot', 'remind', 'review', 'recalc'].includes(k);
+  if (k === 'call') return `<a class="go" href="tel:${d.ph.replace(/\s/g, '')}" data-act="${d.id}">${ic('phone', 'width:16px;height:16px')}${l}</a>`;
+  if (k === 'measure') return `<a class="go" href="zamer.html" data-act="${d.id}">${ic('ruler', 'width:16px;height:16px')}${l}</a>`;
+  if (k === 'route') return `<a class="go" href="https://2gis.kg/bishkek/search/${encodeURIComponent(d.addr)}" target="_blank" rel="noopener" data-act="${d.id}">${l}</a>`;
+  return `<button type="button" class="go${wa ? ' wa' : ''}" data-act="${d.id}">${wa ? ic('chat', 'width:16px;height:16px') : ''}${l}</button>`;
+}
+function doAct(d) {
+  const k = actOf(d)[1], t = now();
+  if (k === 'slot') { tab = 'chat'; send(d, ['slot', 'z']); }
+  else if (k === 'remind') { tab = 'chat'; d.chat.push(['out', `${d.n}, добрый день! Напоминаем о расчёте: ${d.what}, ${fmt(d.sum)} сом. Если есть вопросы — подскажем.`, t]); }
+  else if (k === 'recalc') { tab = 'chat'; d.sum = 91000; d.what = '2 шкафа, детская (белый)'; d.chat.push(['out', 'Пересчитали в белом с чёрными ручками:', t], ['offer', '', t]); }
+  else if (k === 'prod') { tab = 'order'; d.st = 'prod'; d.chat.push(['out', `${d.n}, ваш заказ передан в цех. Срок — 10 рабочих дней.`, t]); }
+  else if (k === 'review') { tab = 'chat'; d.chat.push(['out', `${d.n}, спасибо, что выбрали нас! Оставьте, пожалуйста, отзыв: [ССЫЛКА НА 2ГИС]`, t]); }
+  if (k !== 'open') { d.done = true; d.due = d.due || ''; toast('Сделано: ' + d.task); }
+  sel = d.id; open = true; draw();
+}
+function toast(m) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = m; document.body.appendChild(el); setTimeout(() => el.remove(), 2200); }
 function tasks() {
   const list = vis().filter(d => d.st !== 'done' || d.due);
-  const grp = (k, title) => { const g = list.filter(d => d.due === k); return g.length ? `<div class="sec">${title}</div><div class="list" style="margin-bottom:16px">${g.map(d =>
-    `<label class="li task${d.done ? ' done' : ''}"><input type="checkbox" data-task="${d.id}"${d.done ? ' checked' : ''}><span class="tx"><b>${esc(d.task)}</b><span>${esc(d.n)} · ${stg(d).t}</span></span>${avS(d.who)}</label>`).join('')}</div>` : ''; };
-  return grp('late', 'ПРОСРОЧЕНО') + grp('today', 'СЕГОДНЯ') + grp('', 'ПОТОМ');
+  const grp = (k, title) => { const g = list.filter(d => k === 'x' ? d.done : d.due === k && !d.done); return g.length ? `<div class="sec">${title}</div><div class="list" style="margin-bottom:16px">${g.map(d =>
+    `<div class="tk${d.done ? ' done' : ''}" data-tk="${d.id}">${avC(d)}<span class="tx"><b>${esc(d.task)}</b><span class="why">${esc(actOf(d)[2])}</span><span class="meta2">${esc(d.n)} · ${stg(d).t} · ${STAFF[d.who][0]}</span></span>
+      <span class="acts2">${goBtn(d)}<button type="button" class="ok" data-task="${d.id}" aria-label="${d.done ? 'Вернуть' : 'Готово'}" title="${d.done ? 'Вернуть' : 'Отметить сделанным'}"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M5 12l5 5L20 7"/></svg></button></span></div>`).join('')}</div>` : ''; };
+  return grp('late', 'ПРОСРОЧЕНО') + grp('today', 'СЕГОДНЯ') + grp('', 'ПОТОМ') + grp('x', 'СДЕЛАНО');
 }
 function measure() { return `<div class="list" style="padding:18px"><b style="font-size:16px">Режим «Замер»</b><p style="color:var(--mut);margin:6px 0 14px">Шаги замера с рулеткой и итог с проверкой завала стен. Результат попадает в карточку клиента.</p><a class="btn pri" href="zamer.html" style="text-decoration:none">Открыть макет замера</a></div>`; }
 
@@ -426,6 +478,7 @@ function drawer() {
       <a class="ib" href="tel:${d.ph.replace(/\s/g, '')}" aria-label="Позвонить">${ic('phone')}</a></div>
     <div class="stage" role="group" aria-label="Этап">${STAGES.map((s, i) => `<button type="button" class="${i <= si ? 'on' : ''}" data-stage="${i}" title="${s.t}" aria-label="Этап ${s.t}"></button>`).join('')}</div>
     <div class="stl"><span>Этап: <b>${STAGES[si].t}</b> · ${esc(d.what)}</span><span>${STAFF[d.who][0]}</span></div>
+    ${d.due && !d.done ? `<div class="tban"><span class="tx"><b>Задача: ${esc(d.task)}</b>${esc(actOf(d)[2])}</span><span class="tk" style="padding:0;border:0;cursor:auto;background:none">${goBtn(d)}</span></div>` : ''}
     <div class="tabs" role="tablist">${[['chat', 'WhatsApp'], ['order', 'Заказ'], ['hist', 'История']].map(([k, l]) =>
       `<button type="button" role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-tab="${k}">${k === 'chat' ? ic('chat', 'width:16px;height:16px;color:#25d366') : ''}${l}</button>`).join('')}</div>
     <div class="pane">${tab === 'chat' ? chatPane(d) : tab === 'order' ? orderPane(d) : histPane(d)}</div>`;
@@ -480,6 +533,10 @@ document.addEventListener('click', e => {
   if (b = g('[data-view]')) { view = b.dataset.view; draw(); return; }
   if (b = g('[data-who]')) { who = b.dataset.who; draw(); return; }
   if (b = g('.deal, .li[data-id]')) { sel = +b.dataset.id; const d = D.find(x => x.id === sel); if (d.un) tab = 'chat'; d.un = 0; open = true; draw(); return; }
+  if (b = g('a[data-act]')) { const d = D.find(x => x.id === +b.dataset.act); d.done = true; toast('Сделано: ' + d.task); setTimeout(draw, 50); return; }
+  if (b = g('button[data-act]')) { doAct(D.find(x => x.id === +b.dataset.act)); return; }
+  if (b = g('button[data-task]')) { const d = D.find(x => x.id === +b.dataset.task); d.done = !d.done; if (d.done) toast('Сделано: ' + d.task); draw(); return; }
+  if (b = g('[data-tk]')) { const d = D.find(x => x.id === +b.dataset.tk); sel = d.id; tab = actOf(d)[3]; d.un = 0; open = true; draw(); return; }
   if (b = g('[data-tab]')) { tab = b.dataset.tab; drawer(); return; }
   if (b = g('[data-stage]')) { setStage(D.find(x => x.id === sel), +b.dataset.stage); return; }
   if (g('[data-next]')) { const d = D.find(x => x.id === sel), i = STAGES.indexOf(stg(d)); if (i < STAGES.length - 1) setStage(d, i + 1); return; }

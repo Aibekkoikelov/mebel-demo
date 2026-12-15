@@ -630,6 +630,9 @@ body.offer-mode>.top,body.offer-mode>#main,body.offer-mode #tabs,body.offer-mode
   .psec>summary{break-after:avoid;page-break-after:avoid}
   .dsv svg{max-height:620px}
 }
+/* свой договор компании */
+.ctext{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;background:var(--bg);resize:vertical;font-family:ui-monospace,Menlo,monospace}
+.cfields button{min-height:36px;padding:6px 10px;font-size:13px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -5370,6 +5373,85 @@ function insideSvg(p) {
     + `<text transform="translate(${xr + f * 1.25} ${s.H / 2}) rotate(-90)">${s.H}</text></g>`;
   return o + '</svg>';
 }
+// Наш образец договора. Компания может заменить его своим в «Моя компания → Мой договор».
+// Строка из заглавных букв — заголовок; Tab в строке — левая часть слева, правая справа.
+const CONTRACT_FIELDS = ['Номер договора', 'Дата договора', 'Город', 'Исполнитель', 'ИНН', 'Адрес компании', 'Телефон компании', 'Заказчик', 'Телефон заказчика', 'Адрес установки', 'Изделия', 'Цена', 'Предоплата', 'Остаток', 'Срок изготовления', 'Дата установки', 'Гарантия'];
+const DEFAULT_CONTRACT = `ДОГОВОР № {Номер договора}
+НА ИЗГОТОВЛЕНИЕ И УСТАНОВКУ МЕБЕЛИ ПО ИНДИВИДУАЛЬНОМУ ЗАКАЗУ
+
+г. {Город}\t{Дата договора}
+
+{Исполнитель}, именуемый в дальнейшем «Исполнитель», с одной стороны, и {Заказчик}, именуемый(-ая) в дальнейшем «Заказчик», с другой стороны, вместе — «Стороны», заключили настоящий договор о нижеследующем.
+
+1. ПРЕДМЕТ ДОГОВОРА
+1.1. Исполнитель обязуется изготовить по индивидуальным размерам, доставить, собрать и установить мебель (далее — Изделия), а Заказчик обязуется принять и оплатить Изделия.
+1.2. Количество, размеры, цвета, материалы, внутреннее наполнение и фурнитура Изделий указаны в Спецификации с эскизами (Приложение № 1), которая является неотъемлемой частью договора.
+1.3. Адрес доставки и установки: {Адрес установки}.
+
+2. СТОИМОСТЬ И ПОРЯДОК ОПЛАТЫ
+2.1. Стоимость Изделий по договору составляет {Цена} и включает материалы, фурнитуру, изготовление, доставку, подъём, сборку и установку.
+2.2. Предоплата в размере {Предоплата} вносится Заказчиком при подписании договора.
+2.3. Оставшаяся сумма {Остаток} оплачивается в день установки после подписания акта приёмки.
+2.4. Стоимость является окончательной и не меняется, если Заказчик не изменяет размеры, материалы или наполнение Изделий, указанные в Спецификации.
+
+3. СРОКИ
+3.1. Срок изготовления — {Срок изготовления} со дня внесения предоплаты.
+3.2. Дата установки: {Дата установки}.
+3.3. Если Заказчик после подписания договора вносит изменения в заказ, срок изготовления и стоимость могут быть изменены по согласованию Сторон.
+
+4. ПРИЁМКА ИЗДЕЛИЙ
+4.1. При установке Заказчик проверяет Изделия по Спецификации: размеры, цвета, комплектность, работу дверей и ящиков. Результат оформляется актом приёмки.
+4.2. Обнаруженные недостатки записываются в акт, Исполнитель устраняет их своими силами в течение 10 рабочих дней.
+4.3. Цвета на эскизах и экране условные. Цвет материалов определяется названием декора, указанным в Спецификации.
+
+5. ГАРАНТИЯ
+5.1. Гарантийный срок на Изделия — {Гарантия} со дня подписания акта приёмки.
+5.2. Гарантия не распространяется на повреждения, возникшие из-за неправильной эксплуатации, воздействия влаги или высоких температур, механических повреждений, а также на Изделия, которые переделывались или переустанавливались не Исполнителем.
+
+6. ОТВЕТСТВЕННОСТЬ СТОРОН
+6.1. За нарушение срока изготовления по вине Исполнителя Заказчик вправе требовать неустойку в размере 0,1 % от стоимости договора за каждый день просрочки, но не более 10 % от стоимости договора.
+6.2. При отказе Заказчика от договора после начала изготовления из предоплаты удерживаются фактически понесённые Исполнителем расходы (материалы, распил, фурнитура).
+6.3. Споры решаются путём переговоров, а при недостижении согласия — в порядке, установленном действующим законодательством.
+
+7. ПРОЧИЕ УСЛОВИЯ
+7.1. Договор вступает в силу с момента подписания и действует до полного исполнения Сторонами своих обязательств.
+7.2. Договор составлен в двух экземплярах, по одному для каждой Стороны. Подписанные копии, переданные через мессенджер или электронную почту, имеют силу до обмена оригиналами.
+
+8. РЕКВИЗИТЫ И ПОДПИСИ СТОРОН
+Исполнитель: {Исполнитель}
+ИНН: {ИНН}
+Адрес: {Адрес компании}
+Телефон: {Телефон компании}
+
+Подпись ____________ / ____________
+
+Заказчик: {Заказчик}
+Телефон: {Телефон заказчика}
+Адрес: {Адрес установки}
+Паспорт: ________________________
+
+Подпись ____________ / ____________`;
+// текст договора из Word (.docx): это zip, внутри word/document.xml — абзацы <w:p>, текст <w:t>, табуляция <w:tab>
+async function docxText(file) {
+  const b = new Uint8Array(await file.arrayBuffer()), dv = new DataView(b.buffer);
+  let e = b.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a zip');
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+  for (let i = 0; i < n; i++) {
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    if (new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl)) === 'word/document.xml') {
+      const ds = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = b.subarray(ds, ds + size);
+      const xml = method === 0 ? raw : new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      const doc = new DOMParser().parseFromString(new TextDecoder().decode(xml), 'application/xml');
+      const WN = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+      return [...doc.getElementsByTagNameNS(WN, 'p')].map(par => [...par.getElementsByTagNameNS(WN, '*')]
+        .map(x => x.localName === 't' ? x.textContent : x.localName === 'tab' ? '\t' : x.localName === 'br' ? '\n' : '').join(''))
+        .join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    p += 46 + nl + xl + cl;
+  }
+  throw new Error('no word/document.xml');
+}
 async function contractPagesCanvas(o, r) {
   const now = new Date(), ds = now.toLocaleDateString('ru-RU'), out = [], co = coInfo(), no = String(o.id).slice(-5);
   const M = 46, R = PDF_W - 46, BOT = PDF_H - 70, INK = '#000', MUT = '#555', LINE = '#bbb', blank = '________________';
@@ -5404,61 +5486,36 @@ async function contractPagesCanvas(o, r) {
     for (const l of lines(t, R - M - ind, sz, b)) { await need(15); txt(l, M + ind, y, sz, b); y += 14.5; }
     y += gap;
   };
-  const head = async t => { await need(40); y += 6; txt(t, PDF_W / 2, y, 11, 'bold', 'center'); y += 18; };
 
-  // ---- договор ----
-  await newPage();
-  txt(`ДОГОВОР № ${no}`, PDF_W / 2, y + 8, 15, 'bold', 'center'); y += 26;
-  txt('на изготовление и установку мебели по индивидуальному заказу', PDF_W / 2, y, 11, '', 'center'); y += 26;
-  txt('г. ' + (co.city || '____________'), M, y, 10.5); txt(`«${String(now.getDate()).padStart(2, '0')}» ${now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).split(' ')[1]} ${now.getFullYear()} г.`, R, y, 10.5, '', 'right'); y += 24;
-  await para(`${who}, именуемый в дальнейшем «Исполнитель», с одной стороны, и ${o.client}, именуемый(-ая) в дальнейшем «Заказчик», с другой стороны, вместе — «Стороны», заключили настоящий договор о нижеследующем.`, { gap: 6 });
-
-  await head('1. ПРЕДМЕТ ДОГОВОРА');
-  await para('1.1. Исполнитель обязуется изготовить по индивидуальным размерам, доставить, собрать и установить мебель (далее — Изделия), а Заказчик обязуется принять и оплатить Изделия.');
-  await para('1.2. Количество, размеры, цвета, материалы, внутреннее наполнение и фурнитура Изделий указаны в Спецификации с эскизами (Приложение № 1), которая является неотъемлемой частью договора.');
-  await para(`1.3. Адрес доставки и установки: ${o.address || blank + '________________'}.`);
-
-  await head('2. СТОИМОСТЬ И ПОРЯДОК ОПЛАТЫ');
-  await para(`2.1. Стоимость Изделий по договору составляет ${money(total)} и включает материалы, фурнитуру, изготовление, доставку, подъём, сборку и установку.`);
-  await para(`2.2. Предоплата в размере ${money(prepay)} вносится Заказчиком при подписании договора.`);
-  await para(`2.3. Оставшаяся сумма ${money(total - prepay)} оплачивается в день установки после подписания акта приёмки.`);
-  await para('2.4. Стоимость является окончательной и не меняется, если Заказчик не изменяет размеры, материалы или наполнение Изделий, указанные в Спецификации.');
-
-  await head('3. СРОКИ');
-  await para(`3.1. Срок изготовления — ${co.days ? co.days + ' ' + plural(co.days, 'рабочий день', 'рабочих дня', 'рабочих дней') : '____ рабочих дней'} со дня внесения предоплаты.`);
-  await para('3.2. Дата установки: ' + (inst ? `${inst}.` : 'согласовывается Сторонами дополнительно, Исполнитель предупреждает Заказчика не позднее чем за 2 дня.'));
-  await para('3.3. Если Заказчик после подписания договора вносит изменения в заказ, срок изготовления и стоимость могут быть изменены по согласованию Сторон.');
-
-  await head('4. ПРИЁМКА ИЗДЕЛИЙ');
-  await para('4.1. При установке Заказчик проверяет Изделия по Спецификации: размеры, цвета, комплектность, работу дверей и ящиков. Результат оформляется актом приёмки.');
-  await para('4.2. Обнаруженные недостатки записываются в акт, Исполнитель устраняет их своими силами в течение 10 рабочих дней.');
-  await para('4.3. Цвета на эскизах и экране условные. Цвет материалов определяется названием декора, указанным в Спецификации.');
-
-  await head('5. ГАРАНТИЯ');
-  await para(`5.1. Гарантийный срок на Изделия — ${co.warranty ? co.warranty + ' мес.' : '____ мес.'} со дня подписания акта приёмки.`);
-  await para('5.2. Гарантия не распространяется на повреждения, возникшие из-за неправильной эксплуатации, воздействия влаги или высоких температур, механических повреждений, а также на Изделия, которые переделывались или переустанавливались не Исполнителем.');
-
-  await head('6. ОТВЕТСТВЕННОСТЬ СТОРОН');
-  await para('6.1. За нарушение срока изготовления по вине Исполнителя Заказчик вправе требовать неустойку в размере 0,1\u00a0% от стоимости договора за каждый день просрочки, но не более 10\u00a0% от стоимости договора.');
-  await para('6.2. При отказе Заказчика от договора после начала изготовления из предоплаты удерживаются фактически понесённые Исполнителем расходы (материалы, распил, фурнитура).');
-  await para('6.3. Споры решаются путём переговоров, а при недостижении согласия — в порядке, установленном действующим законодательством.');
-
-  await head('7. ПРОЧИЕ УСЛОВИЯ');
-  await para('7.1. Договор вступает в силу с момента подписания и действует до полного исполнения Сторонами своих обязательств.');
-  await para('7.2. Договор составлен в двух экземплярах, по одному для каждой Стороны. Подписанные копии, переданные через мессенджер или электронную почту, имеют силу до обмена оригиналами.');
-
-  // ---- реквизиты ----
-  await head('8. РЕКВИЗИТЫ И ПОДПИСИ СТОРОН');
-  const colW = (R - M - 24) / 2;
-  const party = (x, title, rows) => {
-    let yy = y; txt(title, x, yy, 11, 'bold'); yy += 17;
-    for (const [k, v] of rows) for (const l of lines(`${k}: ${v || blank}`, colW, 10)) { txt(l, x, yy, 10); yy += 14; }
-    yy += 22; txt('Подпись ____________ / ____________', x, yy, 10); return yy + 6;
+  // ---- договор: свой текст компании или наш образец, поля {…} заполняются из заказа ----
+  const days = co.days ? co.days + ' ' + plural(co.days, 'рабочий день', 'рабочих дня', 'рабочих дней') : '____ рабочих дней';
+  const vals = {
+    'номер договора': no, 'дата договора': `«${String(now.getDate()).padStart(2, '0')}» ${now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).split(' ')[1]} ${now.getFullYear()} г.`,
+    'город': co.city, 'исполнитель': who === blank ? '' : who, 'инн': co.inn, 'адрес компании': co.addr, 'телефон компании': co.phone,
+    'заказчик': o.client, 'телефон заказчика': o.phone, 'адрес установки': o.address,
+    'изделия': r.items.map(it => `${it.name} (${it.s.W} × ${it.s.H} × ${it.s.D} мм)`).join('; '),
+    'цена': money(total), 'предоплата': money(prepay), 'остаток': money(total - prepay),
+    'срок изготовления': days, 'дата установки': inst || 'согласовывается Сторонами дополнительно', 'гарантия': co.warranty ? co.warranty + ' мес.' : '____ мес.',
   };
-  const exRows = [['Наименование', who], ['ИНН', co.inn], ['Адрес', co.addr], ['Телефон', co.phone]];
-  const clRows = [['ФИО', o.client], ['Телефон', o.phone], ['Адрес', o.address], ['Паспорт', '']];
-  await need(Math.max(exRows.length, clRows.length) * 16 + 70);
-  y = Math.max(party(M, 'Исполнитель', exRows), party(M + colW + 24, 'Заказчик', clRows)) + 10;
+  const fill = t => t.replace(/\{([^{}\n]{1,40})\}/g, (m, k) => { const key = k.trim().toLowerCase().replace(/ё/g, 'е'); return key in vals ? (vals[key] || blank) : m; });
+  await newPage();
+  let first = true;
+  for (const raw of fill(CO.contract?.trim() || DEFAULT_CONTRACT).split('\n')) {
+    const ln = raw.replace(/^[ \t ]+|[ \t ]+$/g, '');
+    if (!ln) { y += 6; continue; }
+    const letters = ln.replace(/[^A-Za-zА-Яа-яЁё]/g, '');
+    if (letters.length >= 3 && letters === letters.toUpperCase() && ln.length <= 120) {      // ЗАГОЛОВОК — по центру, жирным
+      const sz = first ? 15 : 11;
+      for (const l of lines(ln, R - M, sz, 'bold')) { await need(first ? 30 : 34); if (!first) y += 4; txt(l, PDF_W / 2, y + (first ? 6 : 0), sz, 'bold', 'center'); y += first ? 24 : 16; }
+      y += 2; first = false; continue;
+    }
+    first = false;
+    const tab = ln.indexOf('\t');
+    if (tab > 0) {                                                                         // «г. Бишкек <Tab> дата» — слева и справа
+      await need(18); txt(ln.slice(0, tab).trim(), M, y, 10.5); txt(ln.slice(tab + 1).trim(), R, y, 10.5, '', 'right'); y += 18; continue;
+    }
+    await para(ln.replace(/\t+/g, ' '));
+  }
 
   // ---- Приложение № 1: спецификация ----
   await newPage();
@@ -5525,9 +5582,53 @@ function renderCompany() {
     ['prepay', 'Предоплата по договору, %', 'number', '50'], ['legal', 'Исполнитель в договоре', 'text', 'ИП Иванов Иван Иванович'], ['inn', 'ИНН', 'text', ''],
     ['addr', 'Адрес компании', 'text', ''], ['city', 'Город (в шапке договора)', 'text', 'Бишкек']];
   $('#coBody').innerHTML = `<h3>Моя компания</h3><p class="note">Эти данные видит клиент в предложении (в PDF и на странице по ссылке) и в договоре.</p>
-    <div class="pgrid">${f.map(([k, l, t, ph]) => `<label>${l}<input type="${t}" ${t === 'number' ? 'inputmode="numeric" min="0"' : ''} data-co="${k}" value="${esc(CO[k] ?? '')}" placeholder="${ph}"></label>`).join('')}</div>`;
+    <div class="pgrid">${f.map(([k, l, t, ph]) => `<label>${l}<input type="${t}" ${t === 'number' ? 'inputmode="numeric" min="0"' : ''} data-co="${k}" value="${esc(CO[k] ?? '')}" placeholder="${ph}"></label>`).join('')}</div>
+    <h3>Мой договор</h3>
+    <p class="note">У каждой компании свой договор. Загрузите его из Word или вставьте текст. Туда, где должны быть данные заказа, поставьте поля: нажмите на поле, и оно встанет туда, где курсор. Эскизы, цвета и размеры добавятся к договору сами, отдельным приложением «Спецификация». Если поле пустое, используется наш образец.</p>
+    <div class="row"><label class="btn sec sm">Загрузить из Word (.docx)<input type="file" accept=".docx,.txt" data-cfile hidden></label><button type="button" class="btn sec sm" data-cdef>Взять наш образец</button></div>
+    <span class="lbl">Поля — подставятся из заказа</span>
+    <div class="chips cfields">${CONTRACT_FIELDS.map(x => `<button type="button" data-cf="${esc(x)}">{${esc(x)}}</button>`).join('')}</div>
+    <textarea class="ctext" data-contract rows="16" spellcheck="false" placeholder="Пусто — в PDF пойдёт наш образец договора">${esc(CO.contract || '')}</textarea>
+    <p class="note" id="cMsg">${contractNote()}</p>`;
 }
-$('#coBody').addEventListener('input', e => { const k = e.target.dataset.co; if (!k) return; CO[k] = e.target.type === 'number' ? Math.max(0, +e.target.value || 0) : e.target.value.slice(0, 80); sv('mk.company', CO); });
+// подсказка под текстом договора: какие поля стоят и каких полей нет
+function contractNote() {
+  const t = CO.contract?.trim();
+  if (!t) return 'Сейчас используется наш образец договора.';
+  const used = CONTRACT_FIELDS.filter(x => new RegExp('\\{\\s*' + x + '\\s*\\}', 'i').test(t));
+  const bad = [...t.matchAll(/\{([^{}\n]{1,40})\}/g)].map(m => m[1].trim()).filter(k => !CONTRACT_FIELDS.some(x => x.toLowerCase() === k.toLowerCase()));
+  return (used.length ? `Полей в договоре: ${used.length}.` : '<b>В тексте нет ни одного поля — данные заказа не подставятся.</b>')
+    + (bad.length ? ` <b>Неизвестные поля: ${[...new Set(bad)].map(x => '{' + esc(x) + '}').join(', ')}</b> — проверьте написание.` : '');
+}
+const saveContract = v => { CO.contract = v.slice(0, 40000); sv('mk.company', CO); const n = $('#cMsg'); if (n) n.innerHTML = contractNote(); };
+$('#coBody').addEventListener('input', e => {
+  if (e.target.hasAttribute('data-contract')) { saveContract(e.target.value); return; }
+  const k = e.target.dataset.co; if (!k) return; CO[k] = e.target.type === 'number' ? Math.max(0, +e.target.value || 0) : e.target.value.slice(0, 80); sv('mk.company', CO);
+});
+$('#coBody').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const ta = $('#coBody [data-contract]');
+  if (b.dataset.cf) {
+    const ins = '{' + b.dataset.cf + '}', a = ta.selectionStart ?? ta.value.length, z = ta.selectionEnd ?? a;
+    ta.value = ta.value.slice(0, a) + ins + ta.value.slice(z); ta.focus(); ta.selectionStart = ta.selectionEnd = a + ins.length;
+    saveContract(ta.value);
+  } else if (b.hasAttribute('data-cdef')) {
+    if (ta.value.trim() && !confirm('Заменить ваш текст договора нашим образцом?')) return;
+    ta.value = DEFAULT_CONTRACT; saveContract(ta.value);
+  }
+});
+$('#coBody').addEventListener('change', async e => {
+  if (!e.target.hasAttribute('data-cfile')) return;
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  const ta = $('#coBody [data-contract]'), n = $('#cMsg');
+  if (ta.value.trim() && !confirm('Заменить текущий текст договора текстом из файла?')) return;
+  try {
+    const t = /\.docx$/i.test(file.name) ? await docxText(file) : (await file.text()).replace(/\r\n?/g, '\n');
+    if (!t.trim()) throw new Error('empty');
+    ta.value = t; saveContract(t);
+    n.innerHTML = `Текст из «${esc(file.name)}» загружен. Проверьте его и поставьте поля вместо пустых мест (________). ` + contractNote();
+  } catch { n.innerHTML = '<b>Не получилось прочитать файл.</b> Нужен файл .docx (в Word: «Сохранить как» → «Документ Word»). Или скопируйте текст договора и вставьте сюда.'; }
+});
 
 /* ---------- предложение по ссылке ----------
    Всё предложение (изделия, цена, компания) упаковано в саму ссылку — после #offer=.

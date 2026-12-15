@@ -1308,6 +1308,49 @@ function bestStrips(items, sheet, o) {
   return res;
 }
 
+
+// Последний лист — компактно, как в BestCut: детали прижимаем к одному краю, а всё свободное место
+// остаётся одним цельным куском на всю длину (или ширину) листа — его можно пустить в дело.
+// Ищем самую узкую «виртуальную» заготовку, в которую влезают все детали последнего листа.
+function compactLast(res, items, sheet, o) {
+  if (!res.sheets.length || res.unplaced?.length) return res;
+  const last = res.sheets[res.sheets.length - 1], byUid = new Map(items.map(it => [it.uid, it]));
+  const its = last.placed.map(p => byUid.get(p.uid)).filter(Boolean);
+  if (its.length !== last.placed.length) return res;
+  const k = o.kerf, t = o.trim, UL = sheet.L - 2 * t, UW = sheet.W - 2 * t;
+  const curBig = bigFree(last.free);
+  const fit = vs => {
+    // быстрая укладка полосами «по общему размеру»: другие способы дают почти тот же остаток, но втрое дольше
+    const r = famSeq(its, vs, o, ['long', 'cross']);
+    return r.sheets.length === 1 && !r.unplaced.length ? r.sheets[0] : null;
+  };
+  const partsA = its.reduce((a, it) => a + it.w * it.h, 0);
+  let best = null, bestA = curBig;
+  for (const ax of ['W', 'L']) {
+    const full = ax === 'W' ? UW : UL, other = ax === 'W' ? UL : UW;
+    let lo = Math.max(...its.map(it => it.rot ? Math.min(it.w, it.h) : (ax === 'W' ? it.h : it.w)), Math.ceil(partsA / other)), hi = full, got = null;
+    if (lo >= full - k) continue;
+    for (let i = 0; i < 8 && hi - lo > 8; i++) {
+      const mid = Math.floor((lo + hi) / 2);
+      const vs = ax === 'W' ? { L: sheet.L, W: mid + 2 * t } : { L: mid + 2 * t, W: sheet.W };
+      const g = fit(vs);
+      if (g) { got = { g, size: mid }; hi = mid; } else lo = mid + 1;
+    }
+    if (!got) continue;
+    const rest = full - got.size - k;
+    if (rest <= 0) continue;
+    const rem = ax === 'W' ? { x: t, y: t + got.size + k, w: UL, h: rest } : { x: t + got.size + k, y: t, w: rest, h: UW };
+    if (rem.w * rem.h <= bestA) continue;
+    const g = got.g;
+    const cut = ax === 'W' ? { x1: t, y1: t + got.size, x2: t + UL, y2: t + got.size, stage: 1 } : { x1: t + got.size, y1: t, x2: t + got.size, y2: t + UW, stage: 1 };
+    // свободное — внутри заготовки, плюс цельный остаток за первым резом
+    const inner = g.free.filter(f => (ax === 'W' ? f.y + f.h <= t + got.size + 0.5 : f.x + f.w <= t + got.size + 0.5));
+    best = { ...g, cuts: [cut, ...g.cuts], free: [rem, ...inner] }; bestA = rem.w * rem.h;
+  }
+  if (!best) return res;
+  return { ...res, sheets: [...res.sheets.slice(0, -1), best] };
+}
+
 /**
  * Раскрой одного материала.
  * @param parts детали { name, L, W, qty, grain }
@@ -1346,6 +1389,7 @@ function optimizeCutRaw(parts, sheet, o) {
     }
   }
 
+  if (o.compactLast !== false) best = compactLast(best, items, sheet, o);
   const area = sheet.L * sheet.W;
   let used = 0, cuts = 0, cutLen = 0;
   const sheets = best.sheets.map(s => {

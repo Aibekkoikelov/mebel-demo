@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тарифы — макет</title>
+<style>
+:root{--bg:#14100c;--pan:#1e1913;--pan2:#262019;--line:#3a3128;--txt:#f3ece4;--mut:#a89a8b;--acc:#ff7a3d;--ok:#3ecf8e}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.mock{background:#2a2219;color:var(--mut);font-size:13px;text-align:center;padding:6px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
+.logo i{width:30px;height:30px;border-radius:8px;background:var(--acc);display:grid;place-items:center;font-style:normal;color:#fff}
+nav.tn{display:flex;gap:22px;color:var(--mut);font-size:15px}
+nav.tn a{text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;background:var(--acc);color:#fff}
+.btn.sec{background:var(--pan2);color:var(--txt);border:1px solid var(--line)}
+.btn.sm{padding:9px 14px;font-size:14px}
+.hero{padding:56px 0 30px;text-align:center}
+.hero h1{font-size:clamp(30px,5vw,54px);line-height:1.08;letter-spacing:-.02em;max-width:880px;margin:0 auto 16px}
+.hero h1 b{color:var(--acc)}
+.hero p{color:var(--mut);font-size:clamp(16px,2vw,19px);max-width:680px;margin:0 auto 26px}
+.hero .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.proof{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;margin-top:34px;color:var(--mut);font-size:14px}
+.proof b{display:block;color:var(--txt);font-size:24px}
+.per{display:flex;justify-content:center;margin:40px 0 26px}
+.seg{display:inline-flex;background:var(--pan);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;color:var(--mut);font:inherit;font-weight:700;padding:9px 18px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--txt);color:var(--bg)}
+.seg em{font-style:normal;color:var(--ok);font-size:13px;margin-left:6px}
+.plans{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:stretch}
+.plan{background:var(--pan);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;position:relative}
+.plan.hit{border:2px solid var(--acc);background:linear-gradient(180deg,#2b1f16,var(--pan) 40%);transform:translateY(-8px)}
+.plan .tag{position:absolute;top:-13px;left:22px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.02em}
+.plan h3{font-size:20px}
+.plan .who{color:var(--mut);font-size:14px;min-height:42px;margin:4px 0 14px}
+.price{display:flex;align-items:baseline;gap:6px;margin-bottom:2px}
+.price b{font-size:36px;letter-spacing:-.02em}
+.price span{color:var(--mut)}
+.sub{color:var(--mut);font-size:13px;min-height:20px;margin-bottom:16px}
+.sub s{opacity:.7}
+.plan ul{list-style:none;padding:0;display:grid;gap:9px;margin:16px 0 20px;font-size:14.5px}
+.plan li{display:grid;grid-template-columns:20px 1fr;gap:8px}
+.plan li::before{content:"✓";color:var(--ok);font-weight:800}
+.plan li.no{color:#6f6458}
+.plan li.no::before{content:"—";color:#6f6458}
+.plan li.inc{color:var(--mut);font-weight:600}
+.plan li.inc::before{content:"＋";color:var(--acc)}
+.plan .btn{margin-top:auto;width:100%}
+h2{font-size:clamp(24px,3.4vw,34px);letter-spacing:-.01em;margin-bottom:8px}
+.lead{color:var(--mut);margin-bottom:22px}
+section.blk{padding:64px 0 0}
+.cmp{width:100%;border-collapse:collapse;background:var(--pan);border-radius:16px;overflow:hidden;font-size:14.5px}
+.cmp th,.cmp td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:center}
+.cmp th:first-child,.cmp td:first-child{text-align:left}
+.cmp thead th{background:var(--pan2);font-size:15px;position:sticky;top:0}
+.cmp thead th.hit{color:var(--acc)}
+.cmp td.hit{background:#251a12}
+.cmp .grp td{background:var(--bg);color:var(--mut);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.y{color:var(--ok);font-weight:800}.n{color:#5e544a}
+.scroll{overflow-x:auto;border-radius:16px;border:1px solid var(--line)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:20px;padding:24px}
+.card h3{font-size:19px;margin-bottom:6px}
+.card p{color:var(--mut);font-size:15px}
+.card .big{font-size:30px;font-weight:800;margin:10px 0 4px}
+.calc{display:grid;gap:12px;margin-top:14px}
+.calc label{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut)}
+.calc input[type=range]{width:100%;accent-color:var(--acc)}
+.res{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:12px}
+.res b{font-size:28px;color:var(--ok)}
+.faq details{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+.faq summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.faq summary::after{content:"+";color:var(--acc);font-size:20px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{color:var(--mut);margin-top:10px;font-size:15px}
+.final{margin:64px 0 0;background:linear-gradient(120deg,#3a2213,#1e1913);border:1px solid var(--line);border-radius:24px;padding:40px;text-align:center}
+.final h2{margin-bottom:10px}
+.final p{color:var(--mut);margin-bottom:22px}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:40px 0}
+@media (max-width:1020px){.plans{grid-template-columns:repeat(2,1fr)}.plan.hit{transform:none}}
+@media (max-width:640px){
+  nav.tn{display:none}
+  .plans{grid-template-columns:1fr}
+  .two{grid-template-columns:1fr}
+  .hero{padding-top:30px}
+  .final{padding:26px 18px}
+  .cmp{font-size:13px}.cmp th,.cmp td{padding:10px 8px}
+}
+</style>
+</head>
+<body>
+<div class="mock">Макет страницы тарифов · цены и название — примерные, для обсуждения</div>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><i>▦</i>[Название программы]</div>
+    <nav class="tn"><a href="#plans">Тарифы</a><a href="#cmp">Сравнение</a><a href="#cut">Раскрой</a><a href="#faq">Вопросы</a></nav>
+    <a class="btn sm" href="#plans">Попробовать</a>
+  </header>
+
+  <section class="hero">
+    <h1>Шкаф за 5 минут: <b>цена, деталировка и карты раскроя</b> — в одной программе</h1>
+    <p>Для мастеров и мебельных цехов. Конструктор для заказчика, расчёт цены по вашему прайсу, раскрой ЛДСП без лишних листов и задание в цех.</p>
+    <div class="cta"><a class="btn" href="#plans">14 дней бесплатно — тариф «Цех»</a><a class="btn sec" href="https://aibekkoikelov.github.io/mebel-demo/">Открыть демо</a></div>
+    <div class="proof">
+      <div><b>5 мин</b>от размеров до сметы</div>
+      <div><b>до 10 %</b>листов экономит раскрой*</div>
+      <div><b>14 дней</b>бесплатно, без карты</div>
+    </div>
+  </section>
+
+  <div class="per" id="plans">
+    <div class="seg" role="group" aria-label="Период оплаты">
+      <button data-per="m" aria-pressed="true">Помесячно</button>
+      <button data-per="y" aria-pressed="false">За год<em>2 месяца в подарок</em></button>
+    </div>
+  </div>
+
+  <div class="plans">
+    <div class="plan">
+      <h3>Заказчик</h3>
+      <div class="who">Для ваших клиентов и тех, кто ищет мастера</div>
+      <div class="price"><b>0</b><span>сом</span></div>
+      <div class="sub">навсегда</div>
+      <ul>
+        <li>Конструктор шкафа, эскиз и 3D</li>
+        <li>Примерная цена под ключ</li>
+        <li>Заявка: компании предлагают цену</li>
+        <li class="no">Свой прайс и наценка</li>
+        <li class="no">Деталировка и раскрой</li>
+      </ul>
+      <a class="btn sec" href="https://aibekkoikelov.github.io/mebel-demo/">Собрать шкаф</a>
+    </div>
+
+    <div class="plan" data-m="1290">
+      <h3>Мастер</h3>
+      <div class="who">Считаете и продаёте, режете на стороне</div>
+      <div class="price"><b class="pv">1 290</b><span>сом/мес</span></div>
+      <div class="sub"></div>
+      <ul>
+        <li>Свой прайс, наценка, конструктив</li>
+        <li>Смета, материалы, фурнитура</li>
+        <li>Деталировка для распила</li>
+        <li>Проекты и библиотека решений</li>
+        <li>Договор в Word с вашим оформлением</li>
+        <li class="no">Карты раскроя</li>
+      </ul>
+      <a class="btn sec" href="#">Выбрать «Мастер»</a>
+    </div>
+
+    <div class="plan hit" data-m="3490">
+      <span class="tag">ВЫБИРАЮТ ЧАЩЕ</span>
+      <h3>Цех</h3>
+      <div class="who">Свой распил и сборка — экономия на каждом листе</div>
+      <div class="price"><b class="pv">3 490</b><span>сом/мес</span></div>
+      <div class="sub"></div>
+      <ul>
+        <li class="inc">Всё из «Мастера»</li>
+        <li>Карты раскроя: меньше листов, цельные остатки</li>
+        <li>Повторяющиеся листы — одна настройка пилы</li>
+        <li>PDF и печать для пильщика</li>
+        <li>Задание в цех: присадка, схемы сборки</li>
+        <li>Заказы из нескольких изделий, общий раскрой</li>
+      </ul>
+      <a class="btn" href="#">14 дней бесплатно</a>
+    </div>
+
+    <div class="plan" data-m="6990">
+      <h3>Бизнес</h3>
+      <div class="who">Команда: менеджер, замерщик, цех</div>
+      <div class="price"><b class="pv">6 990</b><span>сом/мес</span></div>
+      <div class="sub"></div>
+      <ul>
+        <li class="inc">Всё из «Цеха»</li>
+        <li>До 5 сотрудников с ролями</li>
+        <li>CRM: воронка, задачи, календарь</li>
+        <li>Ссылка клиенту: сам выбирает время замера</li>
+        <li>WhatsApp внутри CRM</li>
+        <li>Аналитика, документы, оплата по ссылке</li>
+      </ul>
+      <a class="btn sec" href="#">Выбрать «Бизнес»</a>
+    </div>
+  </div>
+
+  <section class="blk" id="cmp">
+    <h2>Сравнение тарифов</h2>
+    <p class="lead">Что входит в каждый тариф.</p>
+    <div class="scroll">
+    <table class="cmp">
+      <thead><tr><th>Функция</th><th>Заказчик</th><th>Мастер</th><th class="hit">Цех</th><th>Бизнес</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="5">Проект</td></tr>
+        <tr><td>Конструктор, эскиз, 3D</td><td class="y">✓</td><td class="y">✓</td><td class="y hit">✓</td><td class="y">✓</td></tr>
+        <tr><td>Сохранённые проекты</td><td>3</td><td>без ограничений</td><td class="hit">без ограничений</td><td>без ограничений</td></tr>
+        <tr><td>Библиотека готовых решений</td><td class="y">✓</td><td class="y">✓</td><td class="y hit">✓</td><td class="y">✓</td></tr>
+        <tr class="grp"><td colspan="5">Расчёт</td></tr>
+        <tr><td>Свой прайс и наценка</td><td class="n">—</td><td class="y">✓</td><td class="y hit">✓</td><td class="y">✓</td></tr>
+        <tr><td>Смета, материалы, фурнитура</td><td class="n">—</td><td class="y">✓</td><td class="y hit">✓</td><td class="y">✓</td></tr>
+        <tr><td>Деталировка</td><td class="n">—</td><td class="y">✓</td><td class="y hit">✓</td><td class="y">✓</td></tr>
+        <tr><td>Договор и предложение клиенту</td><td class="n">—</td><td class="y">✓</td><td class="y hit">✓</td><td class="y">✓</td></tr>
+        <tr class="grp"><td colspan="5">Производство</td></tr>
+        <tr><td>Карты раскроя ЛДСП, ХДФ, акрил</td><td class="n">—</td><td>200 сом за заказ</td><td class="y hit">✓</td><td class="y">✓</td></tr>
+        <tr><td>Повторяющиеся листы, деловые остатки</td><td class="n">—</td><td class="n">—</td><td class="y hit">✓</td><td class="y">✓</td></tr>
+        <tr><td>Присадка и схемы сборки</td><td class="n">—</td><td class="n">—</td><td class="y hit">✓</td><td class="y">✓</td></tr>
+        <tr><td>Заказы из нескольких изделий</td><td class="n">—</td><td class="n">—</td><td class="y hit">✓</td><td class="y">✓</td></tr>
+        <tr class="grp"><td colspan="5">Клиенты и команда</td></tr>
+        <tr><td>Заявки с сайта</td><td>отправить</td><td>получать</td><td class="hit">получать</td><td>получать</td></tr>
+        <tr><td>Сотрудники</td><td>—</td><td>1</td><td class="hit">2</td><td>до 5</td></tr>
+        <tr><td>CRM, задачи, календарь</td><td class="n">—</td><td class="n">—</td><td class="n hit">—</td><td class="y">✓</td></tr>
+        <tr><td>WhatsApp в CRM</td><td class="n">—</td><td class="n">—</td><td class="n hit">—</td><td class="y">✓</td></tr>
+        <tr><td>Аналитика и оплата по ссылке</td><td class="n">—</td><td class="n">—</td><td class="n hit">—</td><td class="y">✓</td></tr>
+        <tr><td>Цена в месяц</td><td>0</td><td class="cv" data-m="1290">1 290</td><td class="cv hit" data-m="3490">3 490</td><td class="cv" data-m="6990">6 990</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="blk" id="cut">
+    <h2>Раскрой окупает тариф</h2>
+    <p class="lead">Программа перебирает раскладки, как профессиональные программы раскроя: меньше листов, цельные остатки, детали прижаты к краю.</p>
+    <div class="two">
+      <div class="card">
+        <h3>Посчитайте экономию</h3>
+        <p>Сколько листов ЛДСП вы режете в месяц и сколько стоит лист.</p>
+        <div class="calc">
+          <label><span>Листов в месяц</span><b id="nv">60</b></label>
+          <input type="range" id="n" min="10" max="300" step="5" value="60">
+          <label><span>Цена листа, сом</span><b id="pv">3 600</b></label>
+          <input type="range" id="p" min="2000" max="8000" step="100" value="3600">
+          <label><span>Экономия листов</span><b id="ev">5 %</b></label>
+          <input type="range" id="e" min="2" max="10" step="1" value="5">
+          <div class="res"><span>Экономия в месяц</span><b id="sv">10 800 сом</b></div>
+          <p style="font-size:13px">Тариф «Цех» — 3 490 сом. <span id="pay"></span></p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Режете редко? Платите за заказ</h3>
+        <p>На тарифе «Мастер» карты раскроя можно купить для одного заказа — без подписки на «Цех».</p>
+        <div class="big">200 сом</div>
+        <p>за карты раскроя одного заказа: все материалы, PDF для пильщика, повторяющиеся листы.</p>
+        <p style="margin-top:14px">Оплата: карта, Элсом, MBank, О!Деньги <span style="opacity:.6">(подключается при запуске)</span>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="blk faq" id="faq">
+    <h2>Вопросы</h2>
+    <details><summary>Что будет после 14 дней пробного периода?</summary><p>Вы выбираете тариф. Если не выбрали — аккаунт переходит на бесплатный, проекты сохраняются.</p></details>
+    <details><summary>Можно сменить тариф в любой момент?</summary><p>Да. При переходе на тариф выше доплачиваете разницу за оставшиеся дни.</p></details>
+    <details><summary>Карты раскроя лучше, чем в BestCut?</summary><p>Раскладка построена по тем же правилам: полосы по общему размеру, ряды на всю длину листа, повторяющиеся листы, цельные остатки. Сравните на своих заказах за 14 дней бесплатно.</p></details>
+    <details><summary>Нужен ли компьютер?</summary><p>Нет. Работает в браузере на телефоне, планшете и компьютере. Можно установить как приложение.</p></details>
+    <details><summary>Сколько стоит годовая оплата?</summary><p>10 месяцев по цене 12: два месяца в подарок.</p></details>
+  </section>
+
+  <section class="final">
+    <h2>Попробуйте «Цех» 14 дней бесплатно</h2>
+    <p>Без карты. Загрузите свой прайс и сравните раскрой на реальном заказе.</p>
+    <a class="btn" href="#plans">Начать бесплатно</a>
+  </section>
+
+  <footer>* Экономия зависит от заказов; в примере — 5 % листов. Цены в макете примерные. © [Название программы]</footer>
+</div>
+<script>
+const fmt = n => Math.round(n).toLocaleString('ru-RU');
+let per = 'm';
+function prices() {
+  document.querySelectorAll('.plan[data-m]').forEach(p => {
+    const m = +p.dataset.m, pv = p.querySelector('.pv'), sub = p.querySelector('.sub');
+    if (per === 'm') { pv.textContent = fmt(m); sub.textContent = ''; }
+    else { pv.textContent = fmt(m * 10 / 12); sub.innerHTML = `${fmt(m * 10)} сом в год · <s>${fmt(m * 12)}</s>`; }
+  });
+  document.querySelectorAll('.cv').forEach(c => c.textContent = fmt(per === 'm' ? +c.dataset.m : +c.dataset.m * 10 / 12));
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  per = b.dataset.per;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  prices();
+});
+const $ = id => document.getElementById(id);
+function calc() {
+  const n = +$('n').value, p = +$('p').value, e = +$('e').value, s = n * p * e / 100;
+  $('nv').textContent = n; $('pv').textContent = fmt(p); $('ev').textContent = e + ' %'; $('sv').textContent = fmt(s) + ' сом';
+  $('pay').textContent = s >= 3490 ? `Окупается в ${(s / 3490).toFixed(1).replace('.', ',')} раза.` : 'При таком объёме выгоднее оплата за заказ.';
+}
+['n', 'p', 'e'].forEach(id => $(id).oninput = calc);
+calc(); prices();
+</script>
+</body>
+</html>

@@ -939,6 +939,27 @@ html.lshow body{animation:lshow .4s ease both}
 @keyframes mgHop{0%,30%,100%{transform:translateY(0) scale(1)}38%{transform:scale(1.04,.96)}48%{transform:translateY(-6px) scale(.98,1.03)}58%{transform:translateY(0) scale(1)}}
 @keyframes mgGo{0%,8%{transform:translateX(0)}22%{transform:translateX(5px)}30%{transform:translateX(-2px)}38%,100%{transform:translateX(0)}}
 @media (prefers-reduced-motion:reduce){.wlogo.live,.wlogo.live .arrow{animation:none}}
+/* приветствие: тёплое свечение за логотипом, сетка чертежа и контур кухни у низа — фон живой, но не отвлекает */
+.welcome{isolation:isolate}
+.welcome::before,.welcome::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1}
+.welcome::before{
+  background-image:
+    linear-gradient(light-dark(rgba(60,40,20,.07),rgba(255,235,210,.05)) 1px,transparent 1px),
+    linear-gradient(90deg,light-dark(rgba(60,40,20,.07),rgba(255,235,210,.05)) 1px,transparent 1px),
+    linear-gradient(light-dark(rgba(60,40,20,.035),rgba(255,235,210,.025)) 1px,transparent 1px),
+    linear-gradient(90deg,light-dark(rgba(60,40,20,.035),rgba(255,235,210,.025)) 1px,transparent 1px);
+  background-size:96px 96px,96px 96px,24px 24px,24px 24px;background-position:center;
+  -webkit-mask-image:radial-gradient(75% 65% at 50% 38%,#000 0%,rgba(0,0,0,.35) 60%,transparent 100%);
+  mask-image:radial-gradient(75% 65% at 50% 38%,#000 0%,rgba(0,0,0,.35) 60%,transparent 100%)}
+.welcome::after{
+  background:
+    radial-gradient(42% 32% at 50% 26%,light-dark(rgba(255,122,61,.18),rgba(255,106,44,.22)),transparent 70%),
+    radial-gradient(60% 40% at 85% 100%,light-dark(rgba(255,160,90,.12),rgba(232,71,28,.12)),transparent 70%),
+    radial-gradient(50% 35% at 10% 95%,light-dark(rgba(255,190,120,.10),rgba(255,140,70,.08)),transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 260' fill='none' stroke='%23d89a6e' stroke-width='2' stroke-opacity='.22'%3E%3Cpath d='M0 258H1200'/%3E%3Crect x='120' y='40' width='120' height='218' rx='4'/%3E%3Cpath d='M120 120H240M226 70v30M226 140v40'/%3E%3Crect x='240' y='150' width='600' height='96' rx='2'/%3E%3Cpath d='M240 150h600M390 150v96M540 150v96M690 150v96M452 186h26M602 172h26M602 206h26'/%3E%3Crect x='600' y='160' width='80' height='54' rx='2'/%3E%3Crect x='240' y='30' width='600' height='72' rx='2'/%3E%3Cpath d='M390 30v72M540 30v72M690 30v72M610 102h60'/%3E%3Crect x='840' y='40' width='130' height='218' rx='3'/%3E%3Cpath d='M905 40v218M890 130v24M920 130v24'/%3E%3C/svg%3E") center bottom/min(1000px,100vw) auto no-repeat;
+  animation:wGlow 9s ease-in-out infinite alternate}
+@keyframes wGlow{from{opacity:.85;transform:translateY(0)}to{opacity:1;transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.welcome::after{animation:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js","three/addons/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js"}}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
